@@ -30,7 +30,16 @@ const Login: React.FC = () => (
     <Form.Item<FieldType>
       label="Email"
       name="email"
-      rules={[{ required: true, message: 'Please input your email!' }]}
+      rules={[
+        { 
+            required: true, 
+            message: 'Please input your email!' 
+        },
+        { 
+            type: "email", 
+            message: 'Please input a vaild email!' 
+        }
+    ]}
     >
       <Input placeholder='Please input your email'/>
     </Form.Item>

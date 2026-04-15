@@ -1,7 +1,8 @@
 import React from 'react';
 import type { FormProps } from 'antd';
-import { Button, Form, Input } from 'antd';
-import {Link} from "react-router-dom";
+import { Button, Form, Input,message } from 'antd';
+import {Link} from 'react-router-dom';
+import { post } from '../utils/helpers';
 
 type FieldType = {
   email?: string;
@@ -10,8 +11,33 @@ type FieldType = {
   confirmPassword?:string;
 };
 
-const onFinish: FormProps<FieldType>['onFinish'] = (values) => {
-  console.log('Success:', values);
+const onFinish: FormProps<FieldType>['onFinish'] = async (values) => {
+  const { email, name, password } = values;
+
+  try {
+    const res = await post('/admin/auth/register', {
+      email,
+      name,
+      password,
+    });
+
+    console.log('Success:', res);
+    message.success('Register successful');
+
+    // 👉 注册成功跳转 login
+    window.location.href = '/login';
+
+  } catch (err) {
+    console.log('Fail:', err);
+
+    if (err instanceof Error) {
+  if (err.message.includes('already registered')) {
+    message.error('This email is already registered');
+  } else {
+    message.error(err.message);
+  }
+}
+  }
 };
 
 const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = (errorInfo) => {
@@ -20,8 +46,8 @@ const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = (errorInfo) => {
 
 const Register: React.FC = () => (
   <Form
-    name="login-form"
-    labelCol={{ span: 8 }}
+    name="register-form"
+    labelCol={{ span: 10}}
     wrapperCol={{ span: 16 }}
     style={{ maxWidth: 600 }}
     initialValues={{ remember: true }}
@@ -32,7 +58,16 @@ const Register: React.FC = () => (
     <Form.Item<FieldType>
       label="Email"
       name="email"
-      rules={[{ required: true, message: 'Please input your email!' }]}
+      rules={[
+        { 
+            required: true, 
+            message: 'Please input your email!' 
+        },
+        { 
+            type: "email", 
+            message: 'Please input a vaild email!' 
+        }
+    ]}
     >
       <Input placeholder='Please input your email'/>
     </Form.Item>
@@ -46,19 +81,30 @@ const Register: React.FC = () => (
     </Form.Item>
 
     <Form.Item<FieldType>
-          label="ConfirmPassword"
-          name="confirmPassword"
-          rules={[{ required: true, message: 'Please confirm your password!' }]}
-        >
-          <Input.Password placeholder='Please confirm your password'/>
-        </Form.Item>
+  label="Confirm Password"
+  name="confirmPassword"
+  dependencies={['password']}
+  rules={[
+    { required: true, message: 'Please confirm your password!' },
+    ({ getFieldValue }) => ({
+      validator(_, value) {
+        if (!value || getFieldValue('password') === value) {
+          return Promise.resolve();
+        }
+        return Promise.reject(new Error('Passwords do not match!'));
+      },
+    }),
+  ]}
+>
+        <Input.Password placeholder="Please confirm your password" />
+    </Form.Item>
 
     <Form.Item<FieldType>
       label="Name"
       name="name"
       rules={[{ required: true, message: 'Please input your name!' }]}
     >
-      <Input.Password placeholder='Please input your name'/>
+      <Input placeholder='Please input your name'/>
     </Form.Item>
 
     <Form.Item>
