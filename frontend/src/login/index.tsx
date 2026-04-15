@@ -1,23 +1,46 @@
 import React from 'react';
 import type { FormProps } from 'antd';
-import { Button, Form, Input } from 'antd';
-import {Link} from "react-router-dom";
+import { Button, Form, Input, message} from 'antd';
+import {Link,useNavigate} from "react-router-dom";
+import { post } from '../utils/helpers';
 
 type FieldType = {
   email?: string;
   password?: string;
 };
 
-const onFinish: FormProps<FieldType>['onFinish'] = (values) => {
-  console.log('Success:', values);
-};
 
-const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = (errorInfo) => {
-  console.log('Failed:', errorInfo);
-};
 
-const Login: React.FC = () => (
-  <Form
+const Login: React.FC = () => {
+    const navigate = useNavigate();
+    const onFinish = async (values: FieldType) => {
+    const { email, password } = values;
+
+    try {
+      const res = await post<{ token: string }>('/admin/auth/login', {
+        email,
+        password,
+      });
+
+      console.log('Success:', res);
+      message.success('Login successful');
+      localStorage.setItem('token', res.token);
+      navigate('/dashboard');
+    } catch (err) {
+      console.log('Fail:', err);
+      message.error(err instanceof Error ? err.message : 'Login failed');
+    }
+    
+         
+  };
+
+
+
+  const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = (errorInfo) => {
+    console.log('Failed:', errorInfo);
+  };
+  return(
+    <Form
     name="login-form"
     labelCol={{ span: 8 }}
     wrapperCol={{ span: 16 }}
@@ -62,6 +85,8 @@ const Login: React.FC = () => (
       </Button>
     </Form.Item>
   </Form>
-);
+  );
+  
+};
 
 export default Login;
