@@ -196,3 +196,142 @@
   font-size: 18px;
 }
 
+.slideArea {
+  background: #ffffff;
+  padding: 28px;
+}
+
+.slideCanvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  border: 2px dashed #e5e7eb;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.slideTitle {
+  margin: 0 0 24px 0;
+  font-size: clamp(42px, 4vw, 68px);
+  font-weight: 800;
+  color: #111827;
+}
+
+.line1,
+.line2 {
+  border-radius: 999px;
+}
+
+.line1 {
+  width: 240px;
+  height: 14px;
+  background: #f6d365;
+  margin-bottom: 12px;
+}
+
+.line2 {
+  width: 180px;
+  height: 14px;
+  background: #f4c430;
+}
+
+.plusBtn {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #faad14;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(250, 173, 20, 0.45);
+}
+
+
+.features {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 40px 48px 88px;
+  background: transparent;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.featureCard {
+  background: #fffaf0;
+  border: 1px solid #d97706;
+  border-radius: 24px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+}
+
+.featureCard h3 {
+  margin: 0 0 14px 0;
+  font-size: 28px;
+  color: #d97706;
+}
+
+.featureCard p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.7;
+  color: #4b5563;
+}
+
+@media (max-width: 1100px) {
+  .heroContent {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .left {
+    max-width: none;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .header,
+  .heroContent,
+  .features {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .header {
+    flex-direction: column;
+    gap: 18px;
+    align-items: flex-start;
+  }
+
+  .title {
+    letter-spacing: -1px;
+  }
+
+  .editorBody {
+    grid-template-columns: 72px 1fr;
+  }
+
+  .toolbar {
+    font-size: 16px;
+  }
+
+  .points {
+    gap: 16px;
+    font-size: 16px;
+  }
+}
