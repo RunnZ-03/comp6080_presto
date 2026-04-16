@@ -9,11 +9,12 @@ import {
 } from "react-router-dom";
 import Login from './login/index.tsx';
 import Register from './register/index.tsx';
+import Landing from './landing/index.tsx';
 
 const router = createBrowserRouter([
   {
     path: "/",  
-    element: <div>Hello world!</div>,
+    element: <Landing />,
   },
   {
     path:"dashboard",

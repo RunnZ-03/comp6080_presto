@@ -25,7 +25,7 @@ const Register: React.FC = () => {
 
       console.log('Success:', res);
       message.success('Register successful');
-      navigate('/login');
+      navigate('/dashboard');
     } catch (err) {
       console.log('Fail:', err);
 
