@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { FormProps } from 'antd';
-import { Button, Form, Input, message } from 'antd';
+import { Button, Form, Input } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { post } from '../utils/helpers';
 import styles from '../auth.module.css';
+import ErrorPopup from '../utils/ErrorPopup';
 
 type FieldType = {
   email?: string;
@@ -12,6 +13,14 @@ type FieldType = {
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const showError = (msg: string) => {
+    setErrorMessage(msg);
+    setErrorOpen(true);
+  };
 
   const onFinish = async (values: FieldType) => {
     const { email, password } = values;
@@ -22,16 +31,15 @@ const Login: React.FC = () => {
         password,
       });
 
-      message.success('Login successful');
       localStorage.setItem('token', res.token);
       navigate('/dashboard');
     } catch (err) {
-      message.error(err instanceof Error ? err.message : 'Login failed');
+      showError(err instanceof Error ? err.message : 'Login failed');
     }
   };
 
-  const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = (errorInfo) => {
-    console.log('Failed:', errorInfo);
+  const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = () => {
+    showError('Please check your input and try again.');
   };
 
   return (
@@ -108,6 +116,12 @@ const Login: React.FC = () => {
           </Form>
         </section>
       </main>
+
+      <ErrorPopup
+        open={errorOpen}
+        message={errorMessage}
+        onClose={() => setErrorOpen(false)}
+      />
     </div>
   );
 };

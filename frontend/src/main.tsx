@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Button, ConfigProvider, Space } from 'antd';
-import './index.css'
+import { Button, ConfigProvider, Space,App as AntdApp } from 'antd';
 import App from './App.tsx'
 import {
   createBrowserRouter,
@@ -10,6 +9,9 @@ import {
 import Login from './login/index.tsx';
 import Register from './register/index.tsx';
 import Landing from './landing/index.tsx';
+import Dashboard from './dashboard/index.tsx';
+
+
 
 const router = createBrowserRouter([
   {
@@ -18,7 +20,7 @@ const router = createBrowserRouter([
   },
   {
     path:"dashboard",
-    element: <div>Dashboard</div>
+    element: <Dashboard/>
   },
   {
     path:"login",
@@ -37,22 +39,12 @@ const router = createBrowserRouter([
     element: <div>Edit</div>
   },
 ]);
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-      <ConfigProvider
-    theme={{
-      token: {
-        // Seed Token, affects wide range
-        colorPrimary: '#faad14',
-        borderRadius: 2,
-
-        // Derived token, affects narrow range
-        colorBgContainer: '#f6ffed',
-      },
-    }}
-  >
-    <RouterProvider router={router} />
-  </ConfigProvider>
-  </StrictMode>,
-) 
+    <ConfigProvider theme={{ token: { colorPrimary: '#faad14' } }}>
+      <AntdApp>
+        <RouterProvider router={router} />
+      </AntdApp>
+    </ConfigProvider>
+  </StrictMode>
+);

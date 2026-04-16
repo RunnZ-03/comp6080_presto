@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { FormProps } from 'antd';
-import { Button, Form, Input, message } from 'antd';
+import { Button, Form, Input } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { post } from '../utils/helpers';
 import styles from '../auth.module.css';
+import ErrorPopup from '../utils/ErrorPopup';
 
 type FieldType = {
   email?: string;
@@ -15,33 +16,46 @@ type FieldType = {
 const Register: React.FC = () => {
   const navigate = useNavigate();
 
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const showError = (msg: string) => {
+    setErrorMessage(msg);
+    setErrorOpen(true);
+  };
+
   const onFinish: FormProps<FieldType>['onFinish'] = async (values) => {
     const { email, name, password } = values;
 
     try {
-      await post<{ token?: string }>('/admin/auth/register', {
+      const res = await post<{ token: string }>('/admin/auth/register', {
         email,
         name,
         password,
       });
 
-      message.success('Register successful');
+      if (!res.token) {
+        showError('No token returned from server');
+        return;
+      }
+
+      localStorage.setItem('token', res.token);
       navigate('/dashboard');
     } catch (err) {
       if (err instanceof Error) {
         if (err.message.includes('already registered')) {
-          message.error('This email is already registered');
+          showError('This email is already registered');
         } else {
-          message.error(err.message);
+          showError(err.message);
         }
       } else {
-        message.error('Register failed');
+        showError('Register failed');
       }
     }
   };
 
-  const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = (errorInfo) => {
-    console.log('Failed:', errorInfo);
+  const onFinishFailed: FormProps<FieldType>['onFinishFailed'] = () => {
+    showError('Please check your input and try again.');
   };
 
   return (
@@ -145,6 +159,12 @@ const Register: React.FC = () => {
           </Form>
         </section>
       </main>
+
+      <ErrorPopup
+        open={errorOpen}
+        message={errorMessage}
+        onClose={() => setErrorOpen(false)}
+      />
     </div>
   );
 };
