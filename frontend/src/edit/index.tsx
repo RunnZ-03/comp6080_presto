@@ -217,3 +217,42 @@ const Edit: React.FC = () => {
           store: {
             presentations: updatedPresentations,
           },
+        },
+        token
+      );
+
+      setThumbnailModalOpen(false);
+      await loadPresentation();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to update thumbnail';
+      showError(message);
+    } finally {
+      setSavingThumbnail(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className={styles.loadingWrap}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (!presentation) {
+    return null;
+  }
+
+  const slideCount = presentation.slides?.length || 1;
+  const firstSlideNumber = 1;
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <div className={styles.logoWrap}>
+          <div className={styles.logoBox}>P</div>
+          <div className={styles.logoText}>Presto</div>
+        </div>
+
+        <div className={styles.actions}>
