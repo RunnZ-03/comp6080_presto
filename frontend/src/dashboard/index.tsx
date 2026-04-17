@@ -195,3 +195,88 @@ const Dashboard: React.FC = () => {
       {presentations.length === 0 ? (
         <div className={styles.emptyWrap}>
           <Empty
+            description="No presentations yet"
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+          />
+        </div>
+      ) : (
+        <div className={styles.grid}>
+          {presentations.map((presentation) => (
+            <Card
+              key={presentation.id}
+              hoverable
+              className={styles.card}
+              onClick={() => navigate(`/edit/${presentation.id}`)}
+              cover={
+                presentation.thumbnail ? (
+                  <div
+                    className={styles.cardThumb}
+                    style={{ backgroundImage: `url(${presentation.thumbnail})` }}
+                  />
+                ) : (
+                  <div className={styles.cardThumbEmpty} />
+                )
+              }
+            >
+              <div className={styles.cardBody}>
+                <div className={styles.cardName}>{presentation.name}</div>
+
+                {presentation.description && (
+                  <div className={styles.cardDescription}>
+                    {presentation.description}
+                  </div>
+                )}
+
+                <div className={styles.cardSlides}>
+                  Slides: {presentation.slides}
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Modal
+        title="Create new presentation"
+        open={modalOpen}
+        onCancel={closeCreateModal}
+        onOk={() => form.submit()}
+        okText="Create"
+        confirmLoading={creating}
+        destroyOnHidden
+      >
+        <Form form={form} layout="vertical" onFinish={handleCreate}>
+          <Form.Item
+            label="Name"
+            name="name"
+            rules={[
+              { required: true, message: 'Please enter presentation name' },
+            ]}
+          >
+            <Input placeholder="Enter presentation name" />
+          </Form.Item>
+
+          <Form.Item label="Description" name="description">
+            <Input.TextArea
+              rows={3}
+              placeholder="Enter presentation description"
+            />
+          </Form.Item>
+
+          <Form.Item label="Thumbnail">
+            <Upload listType="picture-card" maxCount={1} {...uploadProps}>
+              {fileList.length >= 1 ? null : (
+                <div>
+                  <PlusOutlined />
+                  <div style={{ marginTop: 8 }}>Upload</div>
+                </div>
+              )}
+            </Upload>
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+};
+
+export default Dashboard;
