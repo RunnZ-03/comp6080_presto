@@ -119,3 +119,72 @@ const Edit: React.FC = () => {
   if (!presentation) {
     return null;
   }
+
+  const slideCount = presentation.slides?.length || 1;
+  const firstSlideNumber = 1;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headingBlock}>
+          <h1 className={styles.title}>{presentation.name}</h1>
+          <p className={styles.subTitle}>
+            Editing presentation • Slide {firstSlideNumber} / {slideCount}
+          </p>
+        </div>
+
+        <div className={styles.actions}>
+          <Button onClick={() => navigate('/dashboard')}>
+            Back
+          </Button>
+
+          <Button danger onClick={() => setDeleteModalOpen(true)}>
+            Delete Presentation
+          </Button>
+        </div>
+      </header>
+
+      <main className={styles.main}>
+        <div className={styles.slide}>
+          <div className={styles.slideContent}>
+            <h2 className={styles.slideTitle}>{presentation.name}</h2>
+            <p className={styles.slideDescription}>
+              {presentation.description || 'Empty slide'}
+            </p>
+          </div>
+
+          <div className={styles.slideNumber}>{firstSlideNumber}</div>
+        </div>
+      </main>
+
+      <Modal
+        title="Are you sure?"
+        open={deleteModalOpen}
+        onCancel={() => setDeleteModalOpen(false)}
+        footer={[
+          <Button key="no" onClick={() => setDeleteModalOpen(false)}>
+            No
+          </Button>,
+          <Button
+            key="yes"
+            type="primary"
+            danger
+            onClick={handleDeletePresentation}
+          >
+            Yes
+          </Button>,
+        ]}
+      >
+        <p>This presentation will be deleted permanently.</p>
+      </Modal>
+
+      <ErrorPopup
+        open={errorOpen}
+        message={errorMessage}
+        onClose={() => setErrorOpen(false)}
+      />
+    </div>
+  );
+};
+
+export default Edit;
