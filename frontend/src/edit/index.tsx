@@ -256,3 +256,155 @@ const Edit: React.FC = () => {
         </div>
 
         <div className={styles.actions}>
+          <Button className={styles.backBtn} onClick={() => navigate('/dashboard')}>
+            Back
+          </Button>
+
+          <Button
+            danger
+            className={styles.deleteBtn}
+            onClick={() => setDeleteModalOpen(true)}
+          >
+            Delete Presentation
+          </Button>
+        </div>
+      </div>
+
+      <div className={styles.content}>
+        <div className={styles.headingBlock}>
+          <div className={styles.titleRow}>
+            <h1 className={styles.title}>{presentation.name}</h1>
+
+            <div className={styles.titleActions}>
+              <Button
+                icon={<EditOutlined />}
+                className={styles.secondaryBtn}
+                onClick={openTitleModal}
+              >
+                Edit Title
+              </Button>
+
+              <Button
+                icon={<PictureOutlined />}
+                className={styles.secondaryBtn}
+                onClick={openThumbnailModal}
+              >
+                Update Thumbnail
+              </Button>
+            </div>
+          </div>
+
+          <p className={styles.subTitle}>
+            Editing presentation • Slide {firstSlideNumber} / {slideCount}
+          </p>
+        </div>
+
+        <div className={styles.main}>
+          <div className={styles.slide}>
+            <div className={styles.slideContent}>
+              <h2 className={styles.slideTitle}>{presentation.name}</h2>
+              <p className={styles.slideDescription}>
+                {presentation.description || 'Empty slide'}
+              </p>
+            </div>
+
+            <div className={styles.slideNumber}>{firstSlideNumber}</div>
+          </div>
+        </div>
+      </div>
+
+      <Modal
+        title="Are you sure?"
+        open={deleteModalOpen}
+        onCancel={() => setDeleteModalOpen(false)}
+        footer={[
+          <Button key="no" onClick={() => setDeleteModalOpen(false)}>
+            No
+          </Button>,
+          <Button
+            key="yes"
+            type="primary"
+            danger
+            onClick={handleDeletePresentation}
+          >
+            Yes
+          </Button>,
+        ]}
+      >
+        <p>This presentation will be deleted permanently.</p>
+      </Modal>
+
+      <Modal
+        title="Edit Title"
+        open={titleModalOpen}
+        onCancel={() => setTitleModalOpen(false)}
+        footer={null}
+      >
+        <Form form={titleForm} layout="vertical" onFinish={handleSaveTitle}>
+          <Form.Item
+            label="Presentation Title"
+            name="title"
+            rules={[{ required: true, message: 'Please enter a title' }]}
+          >
+            <Input />
+          </Form.Item>
+
+          <Form.Item style={{ marginBottom: 0 }}>
+            <Button type="primary" htmlType="submit" loading={savingTitle} block>
+              Save
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="Update Thumbnail"
+        open={thumbnailModalOpen}
+        onCancel={() => setThumbnailModalOpen(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setThumbnailModalOpen(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="save"
+            type="primary"
+            loading={savingThumbnail}
+            onClick={handleSaveThumbnail}
+          >
+            Save
+          </Button>,
+        ]}
+      >
+        <div className={styles.thumbnailModalBody}>
+          <div className={styles.thumbnailModalPreviewWrap}>
+            {newThumbnail ? (
+              <div
+                className={styles.thumbnailModalPreview}
+                style={{ backgroundImage: `url(${newThumbnail})` }}
+              />
+            ) : (
+              <div className={styles.thumbnailModalEmpty}>No thumbnail selected</div>
+            )}
+          </div>
+
+          <Upload
+            beforeUpload={handleThumbnailBeforeUpload}
+            maxCount={1}
+            fileList={[] as UploadFile[]}
+            showUploadList={false}
+          >
+            <Button block>Upload New Thumbnail</Button>
+          </Upload>
+        </div>
+      </Modal>
+
+      <ErrorPopup
+        open={errorOpen}
+        message={errorMessage}
+        onClose={() => setErrorOpen(false)}
+      />
+    </div>
+  );
+};
+
+export default Edit;
