@@ -1,280 +1,265 @@
 import React, { useEffect, useState } from 'react';
 import {
   Button,
-  Card,
   Empty,
   Form,
   Input,
   Modal,
   Upload,
-  type UploadFile,
-  type UploadProps,
 } from 'antd';
+import type { UploadFile } from 'antd/es/upload/interface';
 import { PlusOutlined, LogoutOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
+import ErrorPopup from '../utils/ErrorPopup';
 import styles from './dashboard.module.css';
 
+type Slide = Record<string, unknown>;
+
 type Presentation = {
-  id: string;
+  id: number;
   name: string;
-  description: string;
-  thumbnail: string;
-  slides: number;
-};
-
-type CreatePresentationForm = {
-  name: string;
-  description?: string;
-};
-
-type RawPresentation = {
-  id?: string | number;
-  name?: string;
   description?: string;
   thumbnail?: string;
-  slides?: unknown[];
+  slides: Slide[];
+};
+
+type StoreResponse = {
+  store?: {
+    presentations?: Presentation[];
+  };
+};
+
+type FormValues = {
+  name: string;
+  description?: string;
 };
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [form] = Form.useForm<CreatePresentationForm>();
-
   const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [thumbnail, setThumbnail] = useState<string>('');
+  const [loading, setLoading] = useState(false);
 
-  const [thumbnail, setThumbnail] = useState('');
-  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const [form] = Form.useForm<FormValues>();
 
   const token = localStorage.getItem('token');
 
-  useEffect(() => {
-    if (!token) {
-      navigate('/login');
-      return;
-    }
+  const showError = (message: string) => {
+    setErrorMessage(message);
+    setErrorOpen(true);
+  };
 
+  const loadPresentations = async () => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const data = await get<StoreResponse>('/store', token);
+      const list = data.store?.presentations || [];
+      setPresentations(list);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to load presentations';
+      showError(message);
+    }
+  };
+
+  useEffect(() => {
     void loadPresentations();
-  }, [navigate, token]);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     navigate('/');
   };
 
-  const loadPresentations = async () => {
-    if (!token) return;
+  const fileToBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+    });
 
+  const handleThumbnailBeforeUpload = async (file: File) => {
     try {
-      const res = await get<{ store?: { presentations?: RawPresentation[] } }>(
-        '/store',
-        token
-      );
-
-      const rawPresentations = Array.isArray(res.store?.presentations)
-        ? res.store.presentations
-        : [];
-
-      const mapped: Presentation[] = rawPresentations.map((item, index) => ({
-        id: String(item.id ?? index),
-        name: item.name ?? 'Untitled Presentation',
-        description: item.description ?? '',
-        thumbnail: item.thumbnail ?? '',
-        slides: Array.isArray(item.slides) ? item.slides.length : 1,
-      }));
-
-      setPresentations(mapped);
-    } catch (error) {
-      console.error('Failed to load presentations:', error);
+      const base64 = await fileToBase64(file);
+      setThumbnail(base64);
+    } catch {
+      showError('Failed to read thumbnail file');
     }
+    return false;
   };
 
-  const openCreateModal = () => {
-    form.resetFields();
-    setThumbnail('');
-    setFileList([]);
-    setModalOpen(true);
-  };
-
-  const closeCreateModal = () => {
-    setModalOpen(false);
-  };
-
-  const handleCreate = async (values: CreatePresentationForm) => {
-    if (!token) return;
-
+  const handleCreatePresentation = async (values: FormValues) => {
     try {
-      setCreating(true);
+      if (!token) {
+        navigate('/login');
+        return;
+      }
 
-      const res = await get<{ store?: Record<string, unknown> }>('/store', token);
-      const currentStore = res.store ?? {};
+      setLoading(true);
 
-      const currentPresentations = Array.isArray(
-        (currentStore as { presentations?: RawPresentation[] }).presentations
-      )
-        ? ((currentStore as { presentations?: RawPresentation[] }).presentations ?? [])
-        : [];
+      const data = await get<StoreResponse>('/store', token);
+      const existing = data.store?.presentations || [];
 
-      const newPresentation: RawPresentation = {
-        id: `${Date.now()}`,
+      const newPresentation: Presentation = {
+        id: Date.now(),
         name: values.name,
-        description: values.description ?? '',
-        thumbnail: thumbnail || '',
+        description: values.description || '',
+        thumbnail,
         slides: [{}],
       };
 
-      const updatedStore = {
-        ...currentStore,
-        presentations: [...currentPresentations, newPresentation],
-      };
+      const updatedPresentations = [...existing, newPresentation];
 
-      await put('/store', { store: updatedStore }, token);
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
 
-      closeCreateModal();
-      await loadPresentations();
-    } catch (error) {
-      console.error('Failed to create presentation:', error);
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const uploadProps: UploadProps = {
-    accept: 'image/*',
-    fileList,
-    beforeUpload: (file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = reader.result;
-        if (typeof result === 'string') {
-          setThumbnail(result);
-          setFileList([
-            {
-              uid: file.uid,
-              name: file.name,
-              status: 'done',
-              url: result,
-            },
-          ]);
-        }
-      };
-      reader.readAsDataURL(file);
-      return false;
-    },
-    onRemove: () => {
+      setModalOpen(false);
+      form.resetFields();
       setThumbnail('');
-      setFileList([]);
-    },
+      await loadPresentations();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to create presentation';
+      showError(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Dashboard</h1>
+        <div className={styles.logoWrap}>
+          <div className={styles.logoBox}>P</div>
+          <div>Presto</div>
+        </div>
 
         <div className={styles.actions}>
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            onClick={openCreateModal}
+            onClick={() => setModalOpen(true)}
           >
             New presentation
           </Button>
 
-          <Button
-            danger
-            icon={<LogoutOutlined />}
-            onClick={handleLogout}
-          >
+          <Button danger icon={<LogoutOutlined />} onClick={handleLogout}>
             Logout
           </Button>
         </div>
       </div>
 
-      {presentations.length === 0 ? (
-        <div className={styles.emptyWrap}>
-          <Empty
-            description="No presentations yet"
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-          />
-        </div>
-      ) : (
-        <div className={styles.grid}>
-          {presentations.map((presentation) => (
-            <Card
-              key={presentation.id}
-              hoverable
-              className={styles.card}
-              onClick={() => navigate(`/edit/${presentation.id}`)}
-              cover={
-                presentation.thumbnail ? (
-                  <div
-                    className={styles.cardThumb}
-                    style={{ backgroundImage: `url(${presentation.thumbnail})` }}
-                  />
-                ) : (
-                  <div className={styles.cardThumbEmpty} />
-                )
-              }
-            >
-              <div className={styles.cardBody}>
-                <div className={styles.cardName}>{presentation.name}</div>
-
-                {presentation.description && (
-                  <div className={styles.cardDescription}>
-                    {presentation.description}
+      <div className={styles.content}>
+        {presentations.length === 0 ? (
+          <div className={styles.emptyWrap}>
+            <Empty description="No presentations yet" />
+          </div>
+        ) : (
+          <div className={styles.grid}>
+            {presentations.map((presentation) => (
+              <div
+                key={presentation.id}
+                className={styles.card}
+                onClick={() => navigate(`/edit/${presentation.id}`)}
+              >
+                <div className={styles.cardInner}>
+                  <div className={styles.thumbSection}>
+                    {presentation.thumbnail ? (
+                      <div
+                        className={styles.thumbImage}
+                        style={{
+                          backgroundImage: `url(${presentation.thumbnail})`,
+                        }}
+                      />
+                    ) : (
+                      <div className={styles.thumbEmpty} />
+                    )}
                   </div>
-                )}
 
-                <div className={styles.cardSlides}>
-                  Slides: {presentation.slides}
+                  <div className={styles.infoSection}>
+                    <div className={styles.cardName}>
+                      {presentation.name}
+                    </div>
+
+                    <div className={styles.cardDescription}>
+                      {presentation.description || ''}
+                    </div>
+
+                    <div className={styles.cardSlides}>
+                      Slides: {presentation.slides.length}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </Card>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
 
       <Modal
         title="Create new presentation"
         open={modalOpen}
-        onCancel={closeCreateModal}
-        onOk={() => form.submit()}
-        okText="Create"
-        confirmLoading={creating}
-        destroyOnHidden
+        onCancel={() => {
+          setModalOpen(false);
+          form.resetFields();
+          setThumbnail('');
+        }}
+        footer={null}
       >
-        <Form form={form} layout="vertical" onFinish={handleCreate}>
+        <Form form={form} layout="vertical" onFinish={handleCreatePresentation}>
           <Form.Item
             label="Name"
             name="name"
-            rules={[
-              { required: true, message: 'Please enter presentation name' },
-            ]}
+            rules={[{ required: true }]}
           >
-            <Input placeholder="Enter presentation name" />
+            <Input />
           </Form.Item>
 
           <Form.Item label="Description" name="description">
-            <Input.TextArea
-              rows={3}
-              placeholder="Enter presentation description"
-            />
+            <Input.TextArea rows={3} />
           </Form.Item>
 
           <Form.Item label="Thumbnail">
-            <Upload listType="picture-card" maxCount={1} {...uploadProps}>
-              {fileList.length >= 1 ? null : (
-                <div>
-                  <PlusOutlined />
-                  <div style={{ marginTop: 8 }}>Upload</div>
-                </div>
-              )}
+            <Upload
+              beforeUpload={handleThumbnailBeforeUpload}
+              maxCount={1}
+              fileList={[] as UploadFile[]}
+              showUploadList={false}
+            >
+              <Button>Upload</Button>
             </Upload>
+          </Form.Item>
+
+          <Form.Item>
+            <Button type="primary" htmlType="submit" loading={loading} block>
+              Create
+            </Button>
           </Form.Item>
         </Form>
       </Modal>
+
+      <ErrorPopup
+        open={errorOpen}
+        message={errorMessage}
+        onClose={() => setErrorOpen(false)}
+      />
     </div>
   );
 };
