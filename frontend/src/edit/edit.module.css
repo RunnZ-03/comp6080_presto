@@ -120,6 +120,26 @@
   font-weight: 700 !important;
 }
 
+.addSlideBtn {
+  height: 40px !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  background: linear-gradient(135deg, #faad14 0%, #f59e0b 100%) !important;
+  border: none !important;
+  color: #fff !important;
+}
+
+.addSlideBtn:hover {
+  color: #fff !important;
+  opacity: 0.95;
+}
+
+.deleteSlideBtn {
+  height: 40px !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
 .subTitle {
   margin: 0;
   color: #6b7280;
@@ -178,6 +198,42 @@
   font-size: 18px;
   font-weight: 700;
   color: #6b7280;
+}
+
+.navArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(17, 24, 39, 0.08);
+  color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+
+.navArrow:hover:not(:disabled) {
+  background: rgba(17, 24, 39, 0.14);
+}
+
+.leftArrow {
+  left: 18px;
+}
+
+.rightArrow {
+  right: 18px;
+}
+
+.navArrowDisabled {
+  background: rgba(107, 114, 128, 0.12);
+  color: #9ca3af;
+  cursor: not-allowed;
 }
 
 .thumbnailModalBody {
@@ -245,5 +301,18 @@
 
   .slideDescription {
     font-size: 15px;
+  }
+
+  .navArrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .leftArrow {
+    left: 10px;
+  }
+
+  .rightArrow {
+    right: 10px;
   }
 }
