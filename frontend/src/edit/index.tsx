@@ -342,6 +342,202 @@ const Edit: React.FC = () => {
         if (String(item.id) !== String(presentationId)) {
           return item;
         }
+        const existingSlides = item.slides?.length ? item.slides : [{}];
+        const updatedSlides = existingSlides.filter(
+          (_, index) => index !== currentSlideIndex
+        );
+
+        nextIndex = Math.max(currentSlideIndex - 1, 0);
+
+        return {
+          ...item,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      await loadPresentation(nextIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete slide';
+      showError(message);
+    } finally {
+      setDeletingSlide(false);
+    }
+  };
+
+  const goToPreviousSlide = () => {
+    setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+  };
+
+  const goToNextSlide = (slidesLength: number) => {
+    setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+  };
+
+  useEffect(() => {
+    if (!presentation) return;
+
+    const slidesLength = presentation.slides?.length || 1;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft' && currentSlideIndex > 0) {
+        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+      }
+
+      if (
+        event.key === 'ArrowRight' &&
+        currentSlideIndex < slidesLength - 1
+      ) {
+        setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [presentation, currentSlideIndex]);
+
+  if (loading) {
+    return (
+      <div className={styles.loadingWrap}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (!presentation) {
+    return null;
+  }
+
+  const slides = presentation.slides?.length ? presentation.slides : [{}];
+  const slideCount = slides.length;
+  const currentSlideNumber = currentSlideIndex + 1;
+  const isFirstSlide = currentSlideIndex === 0;
+  const isLastSlide = currentSlideIndex === slideCount - 1;
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <div className={styles.logoWrap}>
+          <div className={styles.logoBox}>P</div>
+          <div className={styles.logoText}>Presto</div>
+        </div>
+
+        <div className={styles.actions}>
+          <Button className={styles.backBtn} onClick={() => navigate('/dashboard')}>
+            Back
+          </Button>
+
+          <Button
+            danger
+            className={styles.deleteBtn}
+            onClick={() => setDeleteModalOpen(true)}
+          >
+            Delete Presentation
+          </Button>
+        </div>
+      </div>
+
+      <div className={styles.content}>
+        <div className={styles.headingBlock}>
+          <div className={styles.titleRow}>
+            <h1 className={styles.title}>{presentation.name}</h1>
+
+            <div className={styles.titleActions}>
+              <Button
+                icon={<EditOutlined />}
+                className={styles.secondaryBtn}
+                onClick={openTitleModal}
+              >
+                Edit Title
+              </Button>
+
+              <Button
+                icon={<PictureOutlined />}
+                className={styles.secondaryBtn}
+                onClick={openThumbnailModal}
+              >
+                Update Thumbnail
+              </Button>
+
+              <Button
+                icon={<PlusOutlined />}
+                className={styles.addSlideBtn}
+                onClick={handleAddSlide}
+                loading={addingSlide}
+              >
+                New Slide
+              </Button>
+
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                className={styles.deleteSlideBtn}
+                onClick={handleDeleteSlide}
+                loading={deletingSlide}
+              >
+                Delete Slide
+              </Button>
+            </div>
+          </div>
+
+          <p className={styles.subTitle}>
+            Editing presentation • Slide {currentSlideNumber} / {slideCount}
+          </p>
+        </div>
+
+        <div className={styles.main}>
+          <div className={styles.slide}>
+            {slideCount >= 2 ? (
+              <>
+                <button
+                  type="button"
+                  className={`${styles.navArrow} ${styles.leftArrow} ${
+                    isFirstSlide ? styles.navArrowDisabled : ''
+                  }`}
+                  onClick={goToPreviousSlide}
+                  disabled={isFirstSlide}
+                  aria-label="Previous slide"
+                >
+                  <LeftOutlined />
+                </button>
+
+                <button
+                  type="button"
+                  className={`${styles.navArrow} ${styles.rightArrow} ${
+                    isLastSlide ? styles.navArrowDisabled : ''
+                  }`}
+                  onClick={() => goToNextSlide(slideCount)}
+                  disabled={isLastSlide}
+                  aria-label="Next slide"
+                >
+                  <RightOutlined />
+                </button>
+              </>
+            ) : null}
+
+            <div className={styles.slideContent}>
+              <h2 className={styles.slideTitle}>{presentation.name}</h2>
+              <p className={styles.slideDescription}>
+                {presentation.description || 'Empty slide'}
+              </p>
+            </div>
+
+            <div className={styles.slideNumber}>{currentSlideNumber}</div>
+          </div>
+        </div>
+      </div>
 
   
       <ErrorPopup
