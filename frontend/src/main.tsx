@@ -2,10 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button, ConfigProvider, Space,App as AntdApp } from 'antd';
 import App from './App.tsx'
-import {
-  createBrowserRouter,
-  RouterProvider,
-} from "react-router-dom";
+import {createBrowserRouter,RouterProvider,} from "react-router-dom";
 import Login from './login/index.tsx';
 import Register from './register/index.tsx';
 import Landing from './landing/index.tsx';
