@@ -1,0 +1,116 @@
+.page {
+  min-height: 100vh;
+  background: #fffaf0;
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.headingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  color: #d97706;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.subTitle {
+  margin: 0;
+  color: #6b7280;
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.main {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.slide {
+  position: relative;
+  width: min(100%, 1100px);
+  aspect-ratio: 16 / 9;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.slideContent {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.slideTitle {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 56px);
+  color: #111827;
+  font-weight: 800;
+}
+
+.slideDescription {
+  margin: 0;
+  font-size: 18px;
+  color: #6b7280;
+  max-width: 700px;
+  line-height: 1.6;
+}
+
+.slideNumber {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.loadingWrap {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 20px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .slideDescription {
+    font-size: 15px;
+  }
+}
