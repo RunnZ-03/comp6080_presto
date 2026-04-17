@@ -41,10 +41,8 @@ const Dashboard: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [thumbnail, setThumbnail] = useState<string>('');
   const [loading, setLoading] = useState(false);
-
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-
   const [form] = Form.useForm<FormValues>();
 
   const token = localStorage.getItem('token');
@@ -62,8 +60,7 @@ const Dashboard: React.FC = () => {
       }
 
       const data = await get<StoreResponse>('/store', token);
-      const list = data.store?.presentations || [];
-      setPresentations(list);
+      setPresentations(data.store?.presentations || []);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to load presentations';
@@ -118,13 +115,11 @@ const Dashboard: React.FC = () => {
         slides: [{}],
       };
 
-      const updatedPresentations = [...existing, newPresentation];
-
       await put(
         '/store',
         {
           store: {
-            presentations: updatedPresentations,
+            presentations: [...existing, newPresentation],
           },
         },
         token
@@ -148,19 +143,25 @@ const Dashboard: React.FC = () => {
       <div className={styles.header}>
         <div className={styles.logoWrap}>
           <div className={styles.logoBox}>P</div>
-          <div>Presto</div>
+          <div className={styles.logoText}>Presto</div>
         </div>
 
         <div className={styles.actions}>
           <Button
             type="primary"
             icon={<PlusOutlined />}
+            className={styles.newBtn}
             onClick={() => setModalOpen(true)}
           >
             New presentation
           </Button>
 
-          <Button danger icon={<LogoutOutlined />} onClick={handleLogout}>
+          <Button
+            danger
+            icon={<LogoutOutlined />}
+            className={styles.logoutBtn}
+            onClick={handleLogout}
+          >
             Logout
           </Button>
         </div>
@@ -194,13 +195,13 @@ const Dashboard: React.FC = () => {
                   </div>
 
                   <div className={styles.infoSection}>
-                    <div className={styles.cardName}>
-                      {presentation.name}
-                    </div>
+                    <div className={styles.cardName}>{presentation.name}</div>
 
-                    <div className={styles.cardDescription}>
-                      {presentation.description || ''}
-                    </div>
+                    {presentation.description ? (
+                      <div className={styles.cardDescription}>
+                        {presentation.description}
+                      </div>
+                    ) : null}
 
                     <div className={styles.cardSlides}>
                       Slides: {presentation.slides.length}
@@ -227,7 +228,7 @@ const Dashboard: React.FC = () => {
           <Form.Item
             label="Name"
             name="name"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: 'Please enter a name' }]}
           >
             <Input />
           </Form.Item>
@@ -247,7 +248,7 @@ const Dashboard: React.FC = () => {
             </Upload>
           </Form.Item>
 
-          <Form.Item>
+          <Form.Item style={{ marginBottom: 0 }}>
             <Button type="primary" htmlType="submit" loading={loading} block>
               Create
             </Button>
