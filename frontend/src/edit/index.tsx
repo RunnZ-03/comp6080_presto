@@ -305,6 +305,7 @@ const Edit: React.FC = () => {
         token
       );
 
+      setCreateSlideModalOpen(false);
       await loadPresentation(newSlideIndex);
     } catch (err) {
       const message =
@@ -321,6 +322,7 @@ const Edit: React.FC = () => {
     const slides = presentation.slides?.length ? presentation.slides : [{}];
 
     if (slides.length === 1) {
+      setDeleteSlideModalOpen(false);
       showError('You cannot delete the only slide. Please delete the presentation instead.');
       return;
     }
@@ -342,6 +344,7 @@ const Edit: React.FC = () => {
         if (String(item.id) !== String(presentationId)) {
           return item;
         }
+
         const existingSlides = item.slides?.length ? item.slides : [{}];
         const updatedSlides = existingSlides.filter(
           (_, index) => index !== currentSlideIndex
@@ -365,6 +368,7 @@ const Edit: React.FC = () => {
         token
       );
 
+      setDeleteSlideModalOpen(false);
       await loadPresentation(nextIndex);
     } catch (err) {
       const message =
@@ -474,7 +478,7 @@ const Edit: React.FC = () => {
               <Button
                 icon={<PlusOutlined />}
                 className={styles.addSlideBtn}
-                onClick={handleAddSlide}
+                onClick={() => setCreateSlideModalOpen(true)}
                 loading={addingSlide}
               >
                 New Slide
@@ -484,7 +488,7 @@ const Edit: React.FC = () => {
                 danger
                 icon={<DeleteOutlined />}
                 className={styles.deleteSlideBtn}
-                onClick={handleDeleteSlide}
+                onClick={() => setDeleteSlideModalOpen(true)}
                 loading={deletingSlide}
               >
                 Delete Slide
@@ -539,7 +543,134 @@ const Edit: React.FC = () => {
         </div>
       </div>
 
-  
+      <Modal
+        title="Are you sure?"
+        open={deleteModalOpen}
+        onCancel={() => setDeleteModalOpen(false)}
+        footer={[
+          <Button key="no" onClick={() => setDeleteModalOpen(false)}>
+            No
+          </Button>,
+          <Button
+            key="yes"
+            type="primary"
+            danger
+            onClick={handleDeletePresentation}
+          >
+            Yes
+          </Button>,
+        ]}
+      >
+        <p>This presentation will be deleted permanently.</p>
+      </Modal>
+
+      <Modal
+        title="Create new slide?"
+        open={createSlideModalOpen}
+        onCancel={() => setCreateSlideModalOpen(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setCreateSlideModalOpen(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="create"
+            type="primary"
+            loading={addingSlide}
+            onClick={handleAddSlide}
+          >
+            Create
+          </Button>,
+        ]}
+      >
+        <p>A new slide will be added to the end of this presentation.</p>
+      </Modal>
+
+      <Modal
+        title="Delete this slide?"
+        open={deleteSlideModalOpen}
+        onCancel={() => setDeleteSlideModalOpen(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setDeleteSlideModalOpen(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="delete"
+            type="primary"
+            danger
+            loading={deletingSlide}
+            onClick={handleDeleteSlide}
+          >
+            Delete
+          </Button>,
+        ]}
+      >
+        <p>This will delete the current slide.</p>
+      </Modal>
+
+      <Modal
+        title="Edit Title"
+        open={titleModalOpen}
+        onCancel={() => setTitleModalOpen(false)}
+        footer={null}
+      >
+        <Form form={titleForm} layout="vertical" onFinish={handleSaveTitle}>
+          <Form.Item
+            label="Presentation Title"
+            name="title"
+            rules={[{ required: true, message: 'Please enter a title' }]}
+          >
+            <Input />
+          </Form.Item>
+
+          <Form.Item style={{ marginBottom: 0 }}>
+            <Button type="primary" htmlType="submit" loading={savingTitle} block>
+              Save
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="Update Thumbnail"
+        open={thumbnailModalOpen}
+        onCancel={() => setThumbnailModalOpen(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setThumbnailModalOpen(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="save"
+            type="primary"
+            loading={savingThumbnail}
+            onClick={handleSaveThumbnail}
+          >
+            Save
+          </Button>,
+        ]}
+      >
+        <div className={styles.thumbnailModalBody}>
+          <div className={styles.thumbnailModalPreviewWrap}>
+            {newThumbnail ? (
+              <div
+                className={styles.thumbnailModalPreview}
+                style={{ backgroundImage: `url(${newThumbnail})` }}
+              />
+            ) : (
+              <div className={styles.thumbnailModalEmpty}>No thumbnail selected</div>
+            )}
+          </div>
+
+          <Upload
+            beforeUpload={handleThumbnailBeforeUpload}
+            maxCount={1}
+            fileList={[] as UploadFile[]}
+            showUploadList={false}
+          >
+            <Button block>Upload New Thumbnail</Button>
+          </Upload>
+        </div>
+      </Modal>
+
       <ErrorPopup
         open={errorOpen}
         message={errorMessage}
