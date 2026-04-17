@@ -1,64 +1,197 @@
-import { useEffect } from 'react';
-import { Button, message } from 'antd';
+import React, { useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  Upload,
+  type UploadFile,
+  type UploadProps,
+} from 'antd';
+import { PlusOutlined, LogoutOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { get } from '../utils/helpers';
+import { get, put } from '../utils/helpers';
+import styles from './dashboard.module.css';
+
+type Presentation = {
+  id: string;
+  name: string;
+  description: string;
+  thumbnail: string;
+  slides: number;
+};
+
+type CreatePresentationForm = {
+  name: string;
+  description?: string;
+};
+
+type RawPresentation = {
+  id?: string | number;
+  name?: string;
+  description?: string;
+  thumbnail?: string;
+  slides?: unknown[];
+};
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const [form] = Form.useForm<CreatePresentationForm>();
+
+  const [presentations, setPresentations] = useState<Presentation[]>([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  const [thumbnail, setThumbnail] = useState('');
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
+
+  const token = localStorage.getItem('token');
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-
     if (!token) {
-      message.error('Please log in first');
       navigate('/login');
       return;
     }
 
-    get('/store', token)
-      .then((res) => {
-        console.log('store:', res);
-      })
-      .catch((err) => {
-        console.error('failed to fetch store:', err);
-        message.error(err instanceof Error ? err.message : 'Failed to fetch store');
-      });
-  }, [navigate]);
+    void loadPresentations();
+  }, [navigate, token]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    message.success('Logged out successfully');
     navigate('/');
   };
 
+  const loadPresentations = async () => {
+    if (!token) return;
+
+    try {
+      const res = await get<{ store?: { presentations?: RawPresentation[] } }>(
+        '/store',
+        token
+      );
+
+      const rawPresentations = Array.isArray(res.store?.presentations)
+        ? res.store.presentations
+        : [];
+
+      const mapped: Presentation[] = rawPresentations.map((item, index) => ({
+        id: String(item.id ?? index),
+        name: item.name ?? 'Untitled Presentation',
+        description: item.description ?? '',
+        thumbnail: item.thumbnail ?? '',
+        slides: Array.isArray(item.slides) ? item.slides.length : 1,
+      }));
+
+      setPresentations(mapped);
+    } catch (error) {
+      console.error('Failed to load presentations:', error);
+    }
+  };
+
+  const openCreateModal = () => {
+    form.resetFields();
+    setThumbnail('');
+    setFileList([]);
+    setModalOpen(true);
+  };
+
+  const closeCreateModal = () => {
+    setModalOpen(false);
+  };
+
+  const handleCreate = async (values: CreatePresentationForm) => {
+    if (!token) return;
+
+    try {
+      setCreating(true);
+
+      const res = await get<{ store?: Record<string, unknown> }>('/store', token);
+      const currentStore = res.store ?? {};
+
+      const currentPresentations = Array.isArray(
+        (currentStore as { presentations?: RawPresentation[] }).presentations
+      )
+        ? ((currentStore as { presentations?: RawPresentation[] }).presentations ?? [])
+        : [];
+
+      const newPresentation: RawPresentation = {
+        id: `${Date.now()}`,
+        name: values.name,
+        description: values.description ?? '',
+        thumbnail: thumbnail || '',
+        slides: [{}],
+      };
+
+      const updatedStore = {
+        ...currentStore,
+        presentations: [...currentPresentations, newPresentation],
+      };
+
+      await put('/store', { store: updatedStore }, token);
+
+      closeCreateModal();
+      await loadPresentations();
+    } catch (error) {
+      console.error('Failed to create presentation:', error);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const uploadProps: UploadProps = {
+    accept: 'image/*',
+    fileList,
+    beforeUpload: (file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result;
+        if (typeof result === 'string') {
+          setThumbnail(result);
+          setFileList([
+            {
+              uid: file.uid,
+              name: file.name,
+              status: 'done',
+              url: result,
+            },
+          ]);
+        }
+      };
+      reader.readAsDataURL(file);
+      return false;
+    },
+    onRemove: () => {
+      setThumbnail('');
+      setFileList([]);
+    },
+  };
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        padding: '32px',
-        background: '#fffaf0',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '32px',
-        }}
-      >
-        <h1 style={{ margin: 0, color: '#d97706' }}>Dashboard</h1>
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <h1 className={styles.title}>Dashboard</h1>
 
-        <Button danger onClick={handleLogout}>
-          Logout
-        </Button>
+        <div className={styles.actions}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={openCreateModal}
+          >
+            New presentation
+          </Button>
+
+          <Button
+            danger
+            icon={<LogoutOutlined />}
+            onClick={handleLogout}
+          >
+            Logout
+          </Button>
+        </div>
       </div>
 
-      <div style={{ color: 'black', fontSize: 24 }}>
-        Dashboard loaded
-      </div>
-    </div>
-  );
-};
-
-export default Dashboard;
+      {presentations.length === 0 ? (
+        <div className={styles.emptyWrap}>
+          <Empty

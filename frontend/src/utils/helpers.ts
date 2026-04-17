@@ -79,34 +79,25 @@ export async function get<T>(
   return data;
 }
 
-export async function put<T>(
+export const put = async <T>(
   url: string,
-  data: unknown,
-  token: string | null = null,
-  loadingMessage = 'Saving...'
-): Promise<T> {
-  void loadingMessage;
-
-  const options: RequestOptions = {
-    ...defaultOptions,
+  body: unknown,
+  token: string
+): Promise<T> => {
+  const response = await fetch(`http://localhost:5005${url}`, {
     method: 'PUT',
-    body: JSON.stringify(data),
-  };
-
-  if (token) {
-    options.headers = {
-      ...options.headers,
+    headers: {
+      'Content-type': 'application/json',
       Authorization: `Bearer ${token}`,
-    };
+    },
+    body: JSON.stringify(body), 
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'PUT request failed');
   }
 
-  const res = await fetch(`http://localhost:5005${url}`, options);
-  const result: T & ApiErrorResponse = await res.json();
-
-  if (!res.ok) {
-    throw new Error(result.error || `Request failed with status ${res.status}`);
-  }
-
-  return result;
-}
-
+  return data;
+};
