@@ -33,8 +33,8 @@ const router = createBrowserRouter([
     element: <div>Create</div>
   },
   {
-    path:"edit/:presentationId",
-    element: <Edit/>
+    path: "edit/:presentationId",
+  element: <Edit />
   },
 ]);
 createRoot(document.getElementById('root')!).render(

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Modal, Spin } from 'antd';
+import { Button, Modal, Spin, Form, Input, Upload } from 'antd';
+import type { UploadFile } from 'antd/es/upload/interface';
+import { EditOutlined, PictureOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
 import ErrorPopup from '../utils/ErrorPopup';
@@ -8,7 +10,7 @@ import styles from './edit.module.css';
 type Slide = Record<string, unknown>;
 
 type Presentation = {
-  id: number;
+  id: number | string;
   name: string;
   description?: string;
   thumbnail?: string;
@@ -21,6 +23,10 @@ type StoreResponse = {
   };
 };
 
+type TitleFormValues = {
+  title: string;
+};
+
 const Edit: React.FC = () => {
   const navigate = useNavigate();
   const { presentationId } = useParams();
@@ -28,9 +34,14 @@ const Edit: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-
+  const [titleModalOpen, setTitleModalOpen] = useState(false);
+  const [thumbnailModalOpen, setThumbnailModalOpen] = useState(false);
+  const [newThumbnail, setNewThumbnail] = useState('');
+  const [savingTitle, setSavingTitle] = useState(false);
+  const [savingThumbnail, setSavingThumbnail] = useState(false);
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [titleForm] = Form.useForm<TitleFormValues>();
 
   const token = localStorage.getItem('token');
 
@@ -108,83 +119,101 @@ const Edit: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className={styles.loadingWrap}>
-        <Spin size="large" />
-      </div>
-    );
-  }
+  const openTitleModal = () => {
+    if (!presentation) return;
+    titleForm.setFieldsValue({ title: presentation.name });
+    setTitleModalOpen(true);
+  };
 
-  if (!presentation) {
-    return null;
-  }
+  const handleSaveTitle = async (values: TitleFormValues) => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
 
-  const slideCount = presentation.slides?.length || 1;
-  const firstSlideNumber = 1;
+      setSavingTitle(true);
 
-  return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headingBlock}>
-          <h1 className={styles.title}>{presentation.name}</h1>
-          <p className={styles.subTitle}>
-            Editing presentation • Slide {firstSlideNumber} / {slideCount}
-          </p>
-        </div>
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-        <div className={styles.actions}>
-          <Button onClick={() => navigate('/dashboard')}>
-            Back
-          </Button>
+      const updatedPresentations = presentations.map((item) =>
+        String(item.id) === String(presentationId)
+          ? {
+              ...item,
+              name: values.title,
+            }
+          : item
+      );
 
-          <Button danger onClick={() => setDeleteModalOpen(true)}>
-            Delete Presentation
-          </Button>
-        </div>
-      </header>
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
 
-      <main className={styles.main}>
-        <div className={styles.slide}>
-          <div className={styles.slideContent}>
-            <h2 className={styles.slideTitle}>{presentation.name}</h2>
-            <p className={styles.slideDescription}>
-              {presentation.description || 'Empty slide'}
-            </p>
-          </div>
+      setTitleModalOpen(false);
+      await loadPresentation();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to update title';
+      showError(message);
+    } finally {
+      setSavingTitle(false);
+    }
+  };
 
-          <div className={styles.slideNumber}>{firstSlideNumber}</div>
-        </div>
-      </main>
+  const fileToBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+    });
 
-      <Modal
-        title="Are you sure?"
-        open={deleteModalOpen}
-        onCancel={() => setDeleteModalOpen(false)}
-        footer={[
-          <Button key="no" onClick={() => setDeleteModalOpen(false)}>
-            No
-          </Button>,
-          <Button
-            key="yes"
-            type="primary"
-            danger
-            onClick={handleDeletePresentation}
-          >
-            Yes
-          </Button>,
-        ]}
-      >
-        <p>This presentation will be deleted permanently.</p>
-      </Modal>
+  const handleThumbnailBeforeUpload = async (file: File) => {
+    try {
+      const base64 = await fileToBase64(file);
+      setNewThumbnail(base64);
+    } catch {
+      showError('Failed to read thumbnail file');
+    }
+    return false;
+  };
 
-      <ErrorPopup
-        open={errorOpen}
-        message={errorMessage}
-        onClose={() => setErrorOpen(false)}
-      />
-    </div>
-  );
-};
+  const openThumbnailModal = () => {
+    setNewThumbnail(presentation?.thumbnail || '');
+    setThumbnailModalOpen(true);
+  };
 
-export default Edit;
+  const handleSaveThumbnail = async () => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setSavingThumbnail(true);
+
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) =>
+        String(item.id) === String(presentationId)
+          ? {
+              ...item,
+              thumbnail: newThumbnail,
+            }
+          : item
+      );
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
