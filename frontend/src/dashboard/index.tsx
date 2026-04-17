@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Button,
+  Card,
   Empty,
   Form,
   Input,
@@ -14,6 +15,19 @@ import { useNavigate } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
 import styles from './dashboard.module.css';
 
+type Presentation = {
+  id: string;
+  name: string;
+  description: string;
+  thumbnail: string;
+  slides: number;
+};
+
+type CreatePresentationForm = {
+  name: string;
+  description?: string;
+};
+
 type RawPresentation = {
   id?: string | number;
   name?: string;
@@ -22,24 +36,11 @@ type RawPresentation = {
   slides?: unknown[];
 };
 
-type PresentationCardData = {
-  id: string;
-  name: string;
-  description: string;
-  thumbnail: string;
-  slidesCount: number;
-};
-
-type CreatePresentationForm = {
-  name: string;
-  description?: string;
-};
-
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm<CreatePresentationForm>();
 
-  const [presentations, setPresentations] = useState<PresentationCardData[]>([]);
+  const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -75,12 +76,12 @@ const Dashboard: React.FC = () => {
         ? res.store.presentations
         : [];
 
-      const mapped: PresentationCardData[] = rawPresentations.map((item, index) => ({
+      const mapped: Presentation[] = rawPresentations.map((item, index) => ({
         id: String(item.id ?? index),
         name: item.name ?? 'Untitled Presentation',
         description: item.description ?? '',
         thumbnail: item.thumbnail ?? '',
-        slidesCount: Array.isArray(item.slides) ? item.slides.length : 1,
+        slides: Array.isArray(item.slides) ? item.slides.length : 1,
       }));
 
       setPresentations(mapped);
@@ -173,11 +174,19 @@ const Dashboard: React.FC = () => {
         <h1 className={styles.title}>Dashboard</h1>
 
         <div className={styles.actions}>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={openCreateModal}
+          >
             New presentation
           </Button>
 
-          <Button danger icon={<LogoutOutlined />} onClick={handleLogout}>
+          <Button
+            danger
+            icon={<LogoutOutlined />}
+            onClick={handleLogout}
+          >
             Logout
           </Button>
         </div>
@@ -193,43 +202,36 @@ const Dashboard: React.FC = () => {
       ) : (
         <div className={styles.grid}>
           {presentations.map((presentation) => (
-            <button
+            <Card
               key={presentation.id}
-              type="button"
+              hoverable
               className={styles.card}
               onClick={() => navigate(`/edit/${presentation.id}`)}
+              cover={
+                presentation.thumbnail ? (
+                  <div
+                    className={styles.cardThumb}
+                    style={{ backgroundImage: `url(${presentation.thumbnail})` }}
+                  />
+                ) : (
+                  <div className={styles.cardThumbEmpty} />
+                )
+              }
             >
-              <div className={styles.cardInner}>
-                <div className={styles.thumbSection}>
-                  {presentation.thumbnail ? (
-                    <div
-                      className={styles.thumbImage}
-                      style={{ backgroundImage: `url(${presentation.thumbnail})` }}
-                      aria-label={`${presentation.name} thumbnail`}
-                    />
-                  ) : (
-                    <div
-                      className={styles.thumbEmpty}
-                      aria-label="Empty thumbnail placeholder"
-                    />
-                  )}
-                </div>
+              <div className={styles.cardBody}>
+                <div className={styles.cardName}>{presentation.name}</div>
 
-                <div className={styles.infoSection}>
-                  <div className={styles.cardName}>{presentation.name}</div>
-
-                  {presentation.description && (
-                    <div className={styles.cardDescription}>
-                      {presentation.description}
-                    </div>
-                  )}
-
-                  <div className={styles.cardSlides}>
-                    Slides: {presentation.slidesCount}
+                {presentation.description && (
+                  <div className={styles.cardDescription}>
+                    {presentation.description}
                   </div>
+                )}
+
+                <div className={styles.cardSlides}>
+                  Slides: {presentation.slides}
                 </div>
               </div>
-            </button>
+            </Card>
           ))}
         </div>
       )}
@@ -247,7 +249,9 @@ const Dashboard: React.FC = () => {
           <Form.Item
             label="Name"
             name="name"
-            rules={[{ required: true, message: 'Please enter presentation name' }]}
+            rules={[
+              { required: true, message: 'Please enter presentation name' },
+            ]}
           >
             <Input placeholder="Enter presentation name" />
           </Form.Item>

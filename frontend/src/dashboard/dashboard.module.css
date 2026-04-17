@@ -39,7 +39,6 @@
   align-items: start;
 }
 
-/* 整张卡片本体 2:1 */
 .card {
   width: 100%;
   aspect-ratio: 2 / 1;
@@ -93,7 +92,7 @@
   background: #d9d9d9;
 }
 
-/* 右边信息区 */
+
 .infoSection {
   display: flex;
   flex-direction: column;
@@ -127,7 +126,7 @@
   font-weight: 600;
 }
 
-/* 平板和手机 */
+
 @media (max-width: 768px) {
   .page {
     padding: 20px;

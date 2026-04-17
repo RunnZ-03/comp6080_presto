@@ -10,6 +10,7 @@ import Login from './login/index.tsx';
 import Register from './register/index.tsx';
 import Landing from './landing/index.tsx';
 import Dashboard from './dashboard/index.tsx';
+import Edit from './edit/index.tsx';
 
 
 
@@ -35,8 +36,8 @@ const router = createBrowserRouter([
     element: <div>Create</div>
   },
   {
-    path:"edit",
-    element: <div>Edit</div>
+    path:"edit/:presentationId",
+    element: <Edit/>
   },
 ]);
 createRoot(document.getElementById('root')!).render(
