@@ -377,3 +377,180 @@ const Edit: React.FC = () => {
   const handleDeleteSlide = async () => {
     if (!presentation) return;
 
+    const slides = presentation.slides?.length ? presentation.slides : [{}];
+
+    if (slides.length === 1) {
+      setDeleteSlideModalOpen(false);
+      showError('You cannot delete the only slide. Please delete the presentation instead.');
+      return;
+    }
+
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setDeletingSlide(true);
+
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      let nextIndex = 0;
+
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = item.slides?.length ? item.slides : [{}];
+        const updatedSlides = existingSlides.filter(
+          (_, index) => index !== currentSlideIndex
+        );
+
+        nextIndex = Math.max(currentSlideIndex - 1, 0);
+
+        return {
+          ...item,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      setDeleteSlideModalOpen(false);
+      await loadPresentation(nextIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete slide';
+      showError(message);
+    } finally {
+      setDeletingSlide(false);
+    }
+  };
+
+  const goToPreviousSlide = () => {
+    setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+  };
+
+  const goToNextSlide = (slidesLength: number) => {
+    setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+  };
+
+  const goToPreviousPreviewSlide = () => {
+    setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
+  };
+
+  const goToNextPreviewSlide = (slidesLength: number) => {
+    setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+  };
+
+  const openPreview = () => {
+    setPreviewSlideIndex(currentSlideIndex);
+    setFullscreenPreviewOpen(true);
+  };
+
+  const closePreview = async () => {
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        setFullscreenPreviewOpen(false);
+      }
+    } else {
+      setFullscreenPreviewOpen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!fullscreenPreviewOpen) return;
+
+    const enterFullscreen = async () => {
+      if (fullscreenRef.current && !document.fullscreenElement) {
+        try {
+          await fullscreenRef.current.requestFullscreen();
+        } catch {
+          return;
+        }
+      }
+    };
+
+    void enterFullscreen();
+
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setFullscreenPreviewOpen(false);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, [fullscreenPreviewOpen]);
+
+  useEffect(() => {
+    if (!presentation) return;
+
+    const slidesLength = presentation.slides?.length || 1;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (fullscreenPreviewOpen) {
+        if (event.key === 'ArrowLeft' && previewSlideIndex > 0) {
+          setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
+        }
+
+        if (event.key === 'ArrowRight' && previewSlideIndex < slidesLength - 1) {
+          setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+        }
+
+        if (event.key === 'Escape') {
+          void closePreview();
+        }
+
+        return;
+      }
+
+      if (event.key === 'ArrowLeft' && currentSlideIndex > 0) {
+        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+      }
+
+      if (event.key === 'ArrowRight' && currentSlideIndex < slidesLength - 1) {
+        setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [presentation, currentSlideIndex, fullscreenPreviewOpen, previewSlideIndex]);
+
+  if (loading) {
+    return (
+      <div className={styles.loadingWrap}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (!presentation) {
+    return null;
+  }
+
+  const slides = presentation.slides?.length ? presentation.slides : [{}];
+  const slideCount = slides.length;
+  const currentSlideNumber = currentSlideIndex + 1;
+  const isFirstSlide = currentSlideIndex === 0;
+  const isLastSlide = currentSlideIndex === slideCount - 1;
+  const isFirstPreviewSlide = previewSlideIndex === 0;
