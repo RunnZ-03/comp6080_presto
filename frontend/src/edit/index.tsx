@@ -668,7 +668,187 @@ const Edit: React.FC = () => {
 
         const existingSlides = normaliseSlides(item.slides);
 
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
 
+          if (editingTextId) {
+            return {
+              ...slide,
+              elements: slide.elements.map((element) =>
+                element.id === editingTextId
+                  ? {
+                      ...element,
+                      width: clampPercent(values.width),
+                      height: clampPercent(values.height),
+                      text: values.text,
+                      fontSize: Number(values.fontSize),
+                      color: colour,
+                      x: clampPercent(Number(values.x ?? 0)),
+                      y: clampPercent(Number(values.y ?? 0)),
+                    }
+                  : element
+              ),
+            };
+          }
+
+          const nextLayer =
+            slide.elements.length > 0
+              ? Math.max(...slide.elements.map((element) => element.layer)) + 1
+              : 1;
+
+          const newElement: TextElement = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            type: 'text',
+            x: 0,
+            y: 0,
+            width: clampPercent(values.width),
+            height: clampPercent(values.height),
+            text: values.text,
+            fontSize: Number(values.fontSize),
+            color: colour,
+            layer: nextLayer,
+          };
+
+          return {
+            ...slide,
+            elements: [...slide.elements, newElement],
+          };
+        });
+
+        return {
+          ...item,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      setTextModalOpen(false);
+      setEditingTextId(null);
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to save text element';
+      showError(message);
+    } finally {
+      setSavingText(false);
+    }
+  };
+
+  const goToPreviousSlide = () => {
+    setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+  };
+
+  const goToNextSlide = (slidesLength: number) => {
+    setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+  };
+
+  const goToPreviousPreviewSlide = () => {
+    setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
+  };
+
+  const goToNextPreviewSlide = (slidesLength: number) => {
+    setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+  };
+
+  const openPreview = () => {
+    setPreviewSlideIndex(currentSlideIndex);
+    setFullscreenPreviewOpen(true);
+  };
+
+  const closePreview = async () => {
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        setFullscreenPreviewOpen(false);
+      }
+    } else {
+      setFullscreenPreviewOpen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!fullscreenPreviewOpen) return;
+
+    const enterFullscreen = async () => {
+      if (fullscreenRef.current && !document.fullscreenElement) {
+        try {
+          await fullscreenRef.current.requestFullscreen();
+        } catch {
+          return;
+        }
+      }
+    };
+
+    void enterFullscreen();
+
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setFullscreenPreviewOpen(false);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, [fullscreenPreviewOpen]);
+
+  useEffect(() => {
+    if (!presentation) return;
+
+    const slidesLength = presentation.slides?.length || 1;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (fullscreenPreviewOpen) {
+        if (event.key === 'ArrowLeft' && previewSlideIndex > 0) {
+          setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
+        }
+
+        if (event.key === 'ArrowRight' && previewSlideIndex < slidesLength - 1) {
+          setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+        }
+
+        if (event.key === 'Escape') {
+          void closePreview();
+        }
+
+        return;
+      }
+
+      if (event.key === 'ArrowLeft' && currentSlideIndex > 0) {
+        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+      }
+
+      if (event.key === 'ArrowRight' && currentSlideIndex < slidesLength - 1) {
+        setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [presentation, currentSlideIndex, fullscreenPreviewOpen, previewSlideIndex]);
+
+  if (loading) {
+    return (
+      <div className={styles.loadingWrap}>
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   if (!presentation) {
     return null;
