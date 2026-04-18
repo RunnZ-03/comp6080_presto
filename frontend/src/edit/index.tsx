@@ -1032,7 +1032,27 @@ const handleDeleteText = async () => {
                     </button>
                   ))}
 
+                  <div className={styles.sidebarTools}>
+                    <button
+                      type="button"
+                      className={styles.sidebarToolBtn}
+                      onClick={openPreview}
+                      aria-label="Play presentation"
+                    >
+                      <PlayCircleOutlined />
+                    </button>
 
+                    <button
+                      type="button"
+                      className={styles.sidebarToolBtn}
+                      onClick={() => setCreateSlideModalOpen(true)}
+                      aria-label="Add slide"
+                    >
+                      <PlusOutlined />
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               <div className={styles.mainArea}>
                 <div className={styles.main}>
