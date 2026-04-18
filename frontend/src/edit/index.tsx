@@ -510,6 +510,164 @@ const Edit: React.FC = () => {
     const slides = normaliseSlides(presentation.slides);
 
     if (slides.length === 1) {
+      setDeleteSlideModalOpen(false);
+      showError('You cannot delete the only slide. Please delete the presentation instead.');
+      return;
+    }
+
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setDeletingSlide(true);
+
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      let nextIndex = 0;
+
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.filter(
+          (_, index) => index !== currentSlideIndex
+        );
+
+        nextIndex = Math.max(currentSlideIndex - 1, 0);
+
+        return {
+          ...item,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      setDeleteSlideModalOpen(false);
+      await loadPresentation(nextIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete slide';
+      showError(message);
+    } finally {
+      setDeletingSlide(false);
+    }
+  };
+
+  const handleDeleteText = async (elementId: string) => {
+    if (!presentation || !token) return;
+
+    try {
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+          return {
+            ...slide,
+            elements: slide.elements.filter((element) => element.id !== elementId),
+          };
+        });
+
+        return {
+          ...item,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete text element';
+      showError(message);
+    }
+  };
+
+  const openAddTextModal = () => {
+    setEditingTextId(null);
+    textForm.setFieldsValue({
+      width: 30,
+      height: 20,
+      text: '',
+      fontSize: 1,
+      color: '#111111',
+      x: 0,
+      y: 0,
+    });
+    setTextModalOpen(true);
+  };
+
+  const openEditTextModal = (element: TextElement) => {
+    setEditingTextId(element.id);
+    textForm.setFieldsValue({
+      width: element.width,
+      height: element.height,
+      text: element.text,
+      fontSize: element.fontSize,
+      color: element.color,
+      x: element.x,
+      y: element.y,
+    });
+    setTextModalOpen(true);
+  };
+
+  const handleSaveText = async (values: TextFormValues) => {
+    if (!presentation) return;
+
+    const colour = values.color.trim();
+
+    if (!isHexColor(colour)) {
+      showError('Please enter a valid HEX colour code like #111111.');
+      return;
+    }
+
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setSavingText(true);
+
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+
 
 
   if (!presentation) {
