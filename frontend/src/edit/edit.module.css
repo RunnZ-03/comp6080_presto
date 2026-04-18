@@ -324,6 +324,29 @@
   color: #6b7280;
 }
 
+.textElement {
+  position: absolute;
+  border: 1px solid #d1d5db;
+  background: rgba(255, 255, 255, 0.82);
+  overflow: auto;
+  white-space: pre-wrap;
+  text-align: left;
+  line-height: 1.4;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.textElementThumb {
+  padding: 3px 4px;
+  border-width: 1px;
+}
+
+.textElementFullscreen {
+  background: rgba(255, 255, 255, 0.94);
+  padding: 10px 12px;
+}
+
 .navArrow {
   position: absolute;
   top: 50%;
@@ -339,7 +362,7 @@
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  z-index: 2;
+  z-index: 20;
 }
 
 .navArrow:hover:not(:disabled) {
@@ -465,7 +488,7 @@
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  z-index: 2;
+  z-index: 20;
 }
 
 .fullscreenArrow:hover:not(:disabled) {
@@ -500,11 +523,20 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  z-index: 3;
+  z-index: 30;
 }
 
 .fullscreenClose:hover {
   background: rgba(17, 24, 39, 0.18);
+}
+
+.formRow {
+  display: flex;
+  gap: 12px;
+}
+
+.formHalf {
+  flex: 1;
 }
 
 .loadingWrap {
@@ -593,5 +625,10 @@
     height: 42px;
     top: 12px;
     right: 12px;
+  }
+
+  .formRow {
+    flex-direction: column;
+    gap: 0;
   }
 }
