@@ -11,6 +11,7 @@ import {
   PlayCircleOutlined,
   CloseOutlined,
   FontSizeOutlined,
+  ToolOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
@@ -77,7 +78,16 @@ const clampPercent = (value: number) => {
   return Math.min(100, Math.max(0, value));
 };
 
-const isHexColor = (value: string) => /^#([0-9a-fA-F]{6})$/.test(value);
+const isHexColor = (value: string) => /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value);
+
+const normaliseHexColor = (value: string) => {
+  const trimmed = value.trim();
+  if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed)) return trimmed;
+  if (trimmed.length === 4) {
+    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toLowerCase();
+  }
+  return trimmed.toLowerCase();
+};
 
 const normaliseSlides = (slides: unknown): SlideData[] => {
   if (!Array.isArray(slides) || slides.length === 0) {
@@ -105,7 +115,7 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
               height: clampPercent(Number(textElement.height ?? 20)),
               text: String(textElement.text ?? ''),
               fontSize: Number(textElement.fontSize ?? 1),
-              color: String(textElement.color ?? '#111111'),
+              color: normaliseHexColor(String(textElement.color ?? '#111111')),
               layer: Number(textElement.layer ?? 1),
             };
           }),
@@ -240,7 +250,8 @@ const Edit: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [titleForm] = Form.useForm<TitleFormValues>();
   const [textForm] = Form.useForm<TextFormValues>();
-
+  const [deleteTextModalOpen, setDeleteTextModalOpen] = useState(false);
+  const [pendingDeleteTextId, setPendingDeleteTextId] = useState<string | null>(null);
   const fullscreenRef = useRef<HTMLDivElement | null>(null);
   const token = localStorage.getItem('token');
 
@@ -567,50 +578,59 @@ const Edit: React.FC = () => {
     }
   };
 
-  const handleDeleteText = async (elementId: string) => {
-    if (!presentation || !token) return;
+  const openDeleteTextConfirm = (elementId: string) => {
+  setPendingDeleteTextId(elementId);
+  setDeleteTextModalOpen(true);
+};
 
-    try {
-      const data = await get<StoreResponse>('/store', token);
-      const presentations = data.store?.presentations || [];
+const handleDeleteText = async () => {
+  if (!presentation || !token || !pendingDeleteTextId) return;
 
-      const updatedPresentations = presentations.map((item) => {
-        if (String(item.id) !== String(presentationId)) {
-          return item;
-        }
+  try {
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
 
-        const existingSlides = normaliseSlides(item.slides);
-        const updatedSlides = existingSlides.map((slide, index) => {
-          if (index !== currentSlideIndex) return slide;
-          return {
-            ...slide,
-            elements: slide.elements.filter((element) => element.id !== elementId),
-          };
-        });
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) {
+        return item;
+      }
 
+      const existingSlides = normaliseSlides(item.slides);
+      const updatedSlides = existingSlides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
         return {
-          ...item,
-          slides: updatedSlides,
+          ...slide,
+          elements: slide.elements.filter(
+            (element) => element.id !== pendingDeleteTextId
+          ),
         };
       });
 
-      await put(
-        '/store',
-        {
-          store: {
-            presentations: updatedPresentations,
-          },
-        },
-        token
-      );
+      return {
+        ...item,
+        slides: updatedSlides,
+      };
+    });
 
-      await loadPresentation(currentSlideIndex);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to delete text element';
-      showError(message);
-    }
-  };
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setDeleteTextModalOpen(false);
+    setPendingDeleteTextId(null);
+    await loadPresentation(currentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to delete text element';
+    showError(message);
+  }
+};
 
   const openAddTextModal = () => {
     setEditingTextId(null);
@@ -643,12 +663,12 @@ const Edit: React.FC = () => {
   const handleSaveText = async (values: TextFormValues) => {
     if (!presentation) return;
 
-    const colour = values.color.trim();
-
-    if (!isHexColor(colour)) {
-      showError('Please enter a valid HEX colour code like #111111.');
+    if (!isHexColor(values.color.trim())) {
+      showError('Please enter a valid HEX colour code like #fff or #111111.');
       return;
     }
+
+    const colour = normaliseHexColor(values.color);
 
     try {
       if (!token) {
@@ -921,14 +941,6 @@ const Edit: React.FC = () => {
                 </Button>
 
                 <Button
-                  icon={<FontSizeOutlined />}
-                  className={styles.secondaryBtn}
-                  onClick={openAddTextModal}
-                >
-                  Add Text
-                </Button>
-
-                <Button
                   danger
                   icon={<DeleteOutlined />}
                   className={styles.deleteSlideBtn}
@@ -945,187 +957,57 @@ const Edit: React.FC = () => {
             </p>
           </div>
 
-          <div className={styles.workspace}>
-            <div className={styles.sidebar}>
-              <div className={styles.sidebarInner}>
-                {slides.map((slide, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    className={`${styles.thumbnailItem} ${
-                      index === currentSlideIndex ? styles.thumbnailItemActive : ''
-                    }`}
-                    onClick={() => setCurrentSlideIndex(index)}
-                  >
-                    <div className={styles.thumbnailCanvas}>
-                      <SlideCanvas
-                        title={presentation.name}
-                        description={presentation.description}
-                        slideNumber={index + 1}
-                        elements={slide.elements}
-                        variant="thumb"
-                      />
-                    </div>
-                    <div className={styles.thumbnailNumber}>{index + 1}</div>
-                  </button>
-                ))}
+          <div className={styles.editorLayout}>
+            <div className={styles.toolbar}>
+              <div className={styles.toolbarHeader}>
+                <ToolOutlined />
+                <span>Tools</span>
+              </div>
 
-                <div className={styles.sidebarTools}>
-                  <button
-                    type="button"
-                    className={styles.sidebarToolBtn}
-                    onClick={openPreview}
-                    aria-label="Play presentation"
-                  >
-                    <PlayCircleOutlined />
-                  </button>
+              <div className={styles.toolbarGroup}>
+                <div className={styles.toolbarGroupTitle}>Slide</div>
+                <Button
+                  icon={<PlusOutlined />}
+                  className={styles.toolbarBtn}
+                  onClick={() => setCreateSlideModalOpen(true)}
+                  loading={addingSlide}
+                  block
+                >
+                  New Slide
+                </Button>
+                <Button
+                  icon={<PlayCircleOutlined />}
+                  className={styles.toolbarBtn}
+                  onClick={openPreview}
+                  block
+                >
+                  Present
+                </Button>
+              </div>
 
-                  <button
-                    type="button"
-                    className={styles.sidebarToolBtn}
-                    onClick={() => setCreateSlideModalOpen(true)}
-                    aria-label="Add slide"
-                  >
-                    <PlusOutlined />
-                  </button>
-                </div>
+              <div className={styles.toolbarGroup}>
+                <div className={styles.toolbarGroupTitle}>Elements</div>
+                <Button
+                  icon={<FontSizeOutlined />}
+                  className={styles.toolbarBtn}
+                  onClick={openAddTextModal}
+                  block
+                >
+                  Add Text
+                </Button>
+                <Button className={styles.toolbarBtnMuted} block disabled>
+                  Add Image
+                </Button>
+                <Button className={styles.toolbarBtnMuted} block disabled>
+                  Add Video
+                </Button>
+                <Button className={styles.toolbarBtnMuted} block disabled>
+                  Add Code
+                </Button>
               </div>
             </div>
 
-            <div className={styles.mainArea}>
-              <div className={styles.main}>
-                <div className={styles.slide}>
-                  {slideCount >= 2 ? (
-                    <>
-                      <button
-                        type="button"
-                        className={`${styles.navArrow} ${styles.leftArrow} ${
-                          isFirstSlide ? styles.navArrowDisabled : ''
-                        }`}
-                        onClick={goToPreviousSlide}
-                        disabled={isFirstSlide}
-                        aria-label="Previous slide"
-                      >
-                        <LeftOutlined />
-                      </button>
 
-                      <button
-                        type="button"
-                        className={`${styles.navArrow} ${styles.rightArrow} ${
-                          isLastSlide ? styles.navArrowDisabled : ''
-                        }`}
-                        onClick={() => goToNextSlide(slideCount)}
-                        disabled={isLastSlide}
-                        aria-label="Next slide"
-                      >
-                        <RightOutlined />
-                      </button>
-                    </>
-                  ) : null}
-
-                  <SlideCanvas
-                    title={presentation.name}
-                    description={presentation.description}
-                    slideNumber={currentSlideNumber}
-                    elements={currentSlide.elements}
-                    variant="main"
-                    onEditText={openEditTextModal}
-                    onDeleteText={handleDeleteText}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <Modal
-          title="Are you sure?"
-          open={deleteModalOpen}
-          onCancel={() => setDeleteModalOpen(false)}
-          footer={[
-            <Button key="no" onClick={() => setDeleteModalOpen(false)}>
-              No
-            </Button>,
-            <Button
-              key="yes"
-              type="primary"
-              danger
-              onClick={handleDeletePresentation}
-            >
-              Yes
-            </Button>,
-          ]}
-        >
-          <p>This presentation will be deleted permanently.</p>
-        </Modal>
-
-        <Modal
-          title="Create new slide?"
-          open={createSlideModalOpen}
-          onCancel={() => setCreateSlideModalOpen(false)}
-          footer={[
-            <Button key="cancel" onClick={() => setCreateSlideModalOpen(false)}>
-              Cancel
-            </Button>,
-            <Button
-              key="create"
-              type="primary"
-              loading={addingSlide}
-              onClick={handleAddSlide}
-            >
-              Create
-            </Button>,
-          ]}
-        >
-          <p>A new slide will be added to the end of this presentation.</p>
-        </Modal>
-
-        <Modal
-          title="Delete this slide?"
-          open={deleteSlideModalOpen}
-          onCancel={() => setDeleteSlideModalOpen(false)}
-          footer={[
-            <Button key="cancel" onClick={() => setDeleteSlideModalOpen(false)}>
-              Cancel
-            </Button>,
-            <Button
-              key="delete"
-              type="primary"
-              danger
-              loading={deletingSlide}
-              onClick={handleDeleteSlide}
-            >
-              Delete
-            </Button>,
-          ]}
-        >
-          <p>This will delete the current slide.</p>
-        </Modal>
-
-        <Modal
-          title="Edit Title"
-          open={titleModalOpen}
-          onCancel={() => setTitleModalOpen(false)}
-          footer={null}
-        >
-          <Form form={titleForm} layout="vertical" onFinish={handleSaveTitle}>
-            <Form.Item
-              label="Presentation Title"
-              name="title"
-              rules={[{ required: true, message: 'Please enter a title' }]}
-            >
-              <Input />
-            </Form.Item>
-
-            <Form.Item style={{ marginBottom: 0 }}>
-              <Button type="primary" htmlType="submit" loading={savingTitle} block>
-                Save
-              </Button>
-            </Form.Item>
-          </Form>
-        </Modal>
-
-        <Modal
           title="Update Thumbnail"
           open={thumbnailModalOpen}
           onCancel={() => setThumbnailModalOpen(false)}
@@ -1220,7 +1102,7 @@ const Edit: React.FC = () => {
                 className={styles.formHalf}
                 rules={[{ required: true, message: 'Enter HEX color' }]}
               >
-                <Input placeholder="#111111" />
+                <Input placeholder="#fff or #111111" />
               </Form.Item>
             </div>
 
