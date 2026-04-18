@@ -226,3 +226,154 @@ const Edit: React.FC = () => {
 
       setSavingTitle(true);
 
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) =>
+        String(item.id) === String(presentationId)
+          ? {
+              ...item,
+              name: values.title,
+            }
+          : item
+      );
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      setTitleModalOpen(false);
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to update title';
+      showError(message);
+    } finally {
+      setSavingTitle(false);
+    }
+  };
+
+  const fileToBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+    });
+
+  const handleThumbnailBeforeUpload = async (file: File) => {
+    try {
+      const base64 = await fileToBase64(file);
+      setNewThumbnail(base64);
+    } catch {
+      showError('Failed to read thumbnail file');
+    }
+    return false;
+  };
+
+  const openThumbnailModal = () => {
+    setNewThumbnail(presentation?.thumbnail || '');
+    setThumbnailModalOpen(true);
+  };
+
+  const handleSaveThumbnail = async () => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setSavingThumbnail(true);
+
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) =>
+        String(item.id) === String(presentationId)
+          ? {
+              ...item,
+              thumbnail: newThumbnail,
+            }
+          : item
+      );
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      setThumbnailModalOpen(false);
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to update thumbnail';
+      showError(message);
+    } finally {
+      setSavingThumbnail(false);
+    }
+  };
+
+  const handleAddSlide = async () => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      setAddingSlide(true);
+
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      let newSlideIndex = 0;
+
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = item.slides?.length ? item.slides : [{}];
+        const updatedSlides = [...existingSlides, {}];
+        newSlideIndex = updatedSlides.length - 1;
+
+        return {
+          ...item,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+
+      setCreateSlideModalOpen(false);
+      await loadPresentation(newSlideIndex);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to add slide';
+      showError(message);
+    } finally {
+      setAddingSlide(false);
+    }
+  };
+
+  const handleDeleteSlide = async () => {
+    if (!presentation) return;
+
