@@ -1007,7 +1007,197 @@ const handleDeleteText = async () => {
               </div>
             </div>
 
+            <div className={styles.workspace}>
+              <div className={styles.sidebar}>
+                <div className={styles.sidebarInner}>
+                  {slides.map((slide, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className={`${styles.thumbnailItem} ${
+                        index === currentSlideIndex ? styles.thumbnailItemActive : ''
+                      }`}
+                      onClick={() => setCurrentSlideIndex(index)}
+                    >
+                      <div className={styles.thumbnailCanvas}>
+                        <SlideCanvas
+                          title={presentation.name}
+                          description={presentation.description}
+                          slideNumber={index + 1}
+                          elements={slide.elements}
+                          variant="thumb"
+                        />
+                      </div>
+                      <div className={styles.thumbnailNumber}>{index + 1}</div>
+                    </button>
+                  ))}
 
+
+
+              <div className={styles.mainArea}>
+                <div className={styles.main}>
+                  <div className={styles.slide}>
+                    {slideCount >= 2 ? (
+                      <>
+                        <button
+                          type="button"
+                          className={`${styles.navArrow} ${styles.leftArrow} ${
+                            isFirstSlide ? styles.navArrowDisabled : ''
+                          }`}
+                          onClick={goToPreviousSlide}
+                          disabled={isFirstSlide}
+                          aria-label="Previous slide"
+                        >
+                          <LeftOutlined />
+                        </button>
+
+                        <button
+                          type="button"
+                          className={`${styles.navArrow} ${styles.rightArrow} ${
+                            isLastSlide ? styles.navArrowDisabled : ''
+                          }`}
+                          onClick={() => goToNextSlide(slideCount)}
+                          disabled={isLastSlide}
+                          aria-label="Next slide"
+                        >
+                          <RightOutlined />
+                        </button>
+                      </>
+                    ) : null}
+
+                    <SlideCanvas
+                        title={presentation.name}
+                        description={presentation.description}
+                        slideNumber={currentSlideNumber}
+                        elements={currentSlide.elements}
+                        variant="main"
+                        onEditText={openEditTextModal}
+                        onDeleteText={openDeleteTextConfirm}
+                        />
+                    <Modal
+                        title="Delete this text box?"
+                        open={deleteTextModalOpen}
+                        onCancel={() => {
+                            setDeleteTextModalOpen(false);
+                            setPendingDeleteTextId(null);
+                        }}
+                        footer={[
+                            <Button
+                            key="cancel"
+                            onClick={() => {
+                                setDeleteTextModalOpen(false);
+                                setPendingDeleteTextId(null);
+                            }}
+                            >
+                            Cancel
+                            </Button>,
+                            <Button
+                            key="delete"
+                            type="primary"
+                            danger
+                            onClick={handleDeleteText}
+                            >
+                            Delete
+                            </Button>,
+                        ]}
+                        >
+                        <p>This will delete the selected text box.</p>
+                    </Modal>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <Modal
+          title="Are you sure?"
+          open={deleteModalOpen}
+          onCancel={() => setDeleteModalOpen(false)}
+          footer={[
+            <Button key="no" onClick={() => setDeleteModalOpen(false)}>
+              No
+            </Button>,
+            <Button
+              key="yes"
+              type="primary"
+              danger
+              onClick={handleDeletePresentation}
+            >
+              Yes
+            </Button>,
+          ]}
+        >
+          <p>This presentation will be deleted permanently.</p>
+        </Modal>
+
+        <Modal
+          title="Create new slide?"
+          open={createSlideModalOpen}
+          onCancel={() => setCreateSlideModalOpen(false)}
+          footer={[
+            <Button key="cancel" onClick={() => setCreateSlideModalOpen(false)}>
+              Cancel
+            </Button>,
+            <Button
+              key="create"
+              type="primary"
+              loading={addingSlide}
+              onClick={handleAddSlide}
+            >
+              Create
+            </Button>,
+          ]}
+        >
+          <p>A new slide will be added to the end of this presentation.</p>
+        </Modal>
+
+        <Modal
+          title="Delete this slide?"
+          open={deleteSlideModalOpen}
+          onCancel={() => setDeleteSlideModalOpen(false)}
+          footer={[
+            <Button key="cancel" onClick={() => setDeleteSlideModalOpen(false)}>
+              Cancel
+            </Button>,
+            <Button
+              key="delete"
+              type="primary"
+              danger
+              loading={deletingSlide}
+              onClick={handleDeleteSlide}
+            >
+              Delete
+            </Button>,
+          ]}
+        >
+          <p>This will delete the current slide.</p>
+        </Modal>
+
+        <Modal
+          title="Edit Title"
+          open={titleModalOpen}
+          onCancel={() => setTitleModalOpen(false)}
+          footer={null}
+        >
+          <Form form={titleForm} layout="vertical" onFinish={handleSaveTitle}>
+            <Form.Item
+              label="Presentation Title"
+              name="title"
+              rules={[{ required: true, message: 'Please enter a title' }]}
+            >
+              <Input />
+            </Form.Item>
+
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button type="primary" htmlType="submit" loading={savingTitle} block>
+                Save
+              </Button>
+            </Form.Item>
+          </Form>
+        </Modal>
+
+        <Modal
           title="Update Thumbnail"
           open={thumbnailModalOpen}
           onCancel={() => setThumbnailModalOpen(false)}
