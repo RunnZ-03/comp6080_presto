@@ -554,3 +554,159 @@ const Edit: React.FC = () => {
   const isFirstSlide = currentSlideIndex === 0;
   const isLastSlide = currentSlideIndex === slideCount - 1;
   const isFirstPreviewSlide = previewSlideIndex === 0;
+  const isLastPreviewSlide = previewSlideIndex === slideCount - 1;
+
+  return (
+    <>
+      <div className={styles.page}>
+        <div className={styles.header}>
+          <div className={styles.logoWrap}>
+            <div className={styles.logoBox}>P</div>
+            <div className={styles.logoText}>Presto</div>
+          </div>
+
+          <div className={styles.actions}>
+            <Button className={styles.backBtn} onClick={() => navigate('/dashboard')}>
+              Back
+            </Button>
+
+            <Button
+              danger
+              className={styles.deleteBtn}
+              onClick={() => setDeleteModalOpen(true)}
+            >
+              Delete Presentation
+            </Button>
+          </div>
+        </div>
+
+        <div className={styles.content}>
+          <div className={styles.headingBlock}>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{presentation.name}</h1>
+
+              <div className={styles.titleActions}>
+                <Button
+                  icon={<EditOutlined />}
+                  className={styles.secondaryBtn}
+                  onClick={openTitleModal}
+                >
+                  Edit Title
+                </Button>
+
+                <Button
+                  icon={<PictureOutlined />}
+                  className={styles.secondaryBtn}
+                  onClick={openThumbnailModal}
+                >
+                  Update Thumbnail
+                </Button>
+
+                <Button
+                  danger
+                  icon={<DeleteOutlined />}
+                  className={styles.deleteSlideBtn}
+                  onClick={() => setDeleteSlideModalOpen(true)}
+                  loading={deletingSlide}
+                >
+                  Delete Slide
+                </Button>
+              </div>
+            </div>
+
+            <p className={styles.subTitle}>
+              Editing presentation • Slide {currentSlideNumber} / {slideCount}
+            </p>
+          </div>
+
+          <div className={styles.workspace}>
+            <div className={styles.sidebar}>
+              <div className={styles.sidebarInner}>
+                {slides.map((_, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`${styles.thumbnailItem} ${
+                      index === currentSlideIndex ? styles.thumbnailItemActive : ''
+                    }`}
+                    onClick={() => setCurrentSlideIndex(index)}
+                  >
+                    <div className={styles.thumbnailCanvas}>
+                      <SlideCanvas
+                        title={presentation.name}
+                        description={presentation.description}
+                        slideNumber={index + 1}
+                        variant="thumb"
+                      />
+                    </div>
+                    <div className={styles.thumbnailNumber}>{index + 1}</div>
+                  </button>
+                ))}
+
+                <div className={styles.sidebarTools}>
+                  <button
+                    type="button"
+                    className={styles.sidebarToolBtn}
+                    onClick={openPreview}
+                    aria-label="Play presentation"
+                  >
+                    <PlayCircleOutlined />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.sidebarToolBtn}
+                    onClick={() => setCreateSlideModalOpen(true)}
+                    aria-label="Add slide"
+                  >
+                    <PlusOutlined />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.mainArea}>
+              <div className={styles.main}>
+                <div className={styles.slide}>
+                  {slideCount >= 2 ? (
+                    <>
+                      <button
+                        type="button"
+                        className={`${styles.navArrow} ${styles.leftArrow} ${
+                          isFirstSlide ? styles.navArrowDisabled : ''
+                        }`}
+                        onClick={goToPreviousSlide}
+                        disabled={isFirstSlide}
+                        aria-label="Previous slide"
+                      >
+                        <LeftOutlined />
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`${styles.navArrow} ${styles.rightArrow} ${
+                          isLastSlide ? styles.navArrowDisabled : ''
+                        }`}
+                        onClick={() => goToNextSlide(slideCount)}
+                        disabled={isLastSlide}
+                        aria-label="Next slide"
+                      >
+                        <RightOutlined />
+                      </button>
+                    </>
+                  ) : null}
+
+                  <SlideCanvas
+                    title={presentation.name}
+                    description={presentation.description}
+                    slideNumber={currentSlideNumber}
+                    variant="main"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <Modal
+          title="Are you sure?"
