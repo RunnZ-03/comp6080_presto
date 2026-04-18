@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button, Modal, Spin, Form, Input, Upload } from 'antd';
 import type { UploadFile } from 'antd/es/upload/interface';
 import {
@@ -8,6 +8,8 @@ import {
   LeftOutlined,
   RightOutlined,
   DeleteOutlined,
+  PlayCircleOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
@@ -34,6 +36,56 @@ type TitleFormValues = {
   title: string;
 };
 
+type SlideCanvasProps = {
+  title: string;
+  description?: string;
+  slideNumber: number;
+  variant: 'main' | 'thumb' | 'fullscreen';
+};
+
+const SlideCanvas: React.FC<SlideCanvasProps> = ({
+  title,
+  description,
+  slideNumber,
+  variant,
+}) => {
+  if (variant === 'thumb') {
+    return (
+      <div className={styles.thumbCanvasInner}>
+        <div className={styles.thumbCanvasTitle}>{title}</div>
+        <div className={styles.thumbCanvasDescription}>
+          {description || 'Empty slide'}
+        </div>
+        <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
+      </div>
+    );
+  }
+
+  if (variant === 'fullscreen') {
+    return (
+      <>
+        <div className={styles.fullscreenSlideContent}>
+          <h2 className={styles.fullscreenSlideTitle}>{title}</h2>
+          <p className={styles.fullscreenSlideDescription}>
+            {description || 'Empty slide'}
+          </p>
+        </div>
+        <div className={styles.fullscreenSlideNumber}>{slideNumber}</div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className={styles.slideContent}>
+        <h2 className={styles.slideTitle}>{title}</h2>
+        <p className={styles.slideDescription}>{description || 'Empty slide'}</p>
+      </div>
+      <div className={styles.slideNumber}>{slideNumber}</div>
+    </>
+  );
+};
+
 const Edit: React.FC = () => {
   const navigate = useNavigate();
   const { presentationId } = useParams();
@@ -41,11 +93,15 @@ const Edit: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
+
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
   const [thumbnailModalOpen, setThumbnailModalOpen] = useState(false);
   const [createSlideModalOpen, setCreateSlideModalOpen] = useState(false);
   const [deleteSlideModalOpen, setDeleteSlideModalOpen] = useState(false);
+  const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
+
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
   const [savingThumbnail, setSavingThumbnail] = useState(false);
@@ -55,6 +111,7 @@ const Edit: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [titleForm] = Form.useForm<TitleFormValues>();
 
+  const fullscreenRef = useRef<HTMLDivElement | null>(null);
   const token = localStorage.getItem('token');
 
   const showError = (message: string) => {
@@ -91,9 +148,7 @@ const Edit: React.FC = () => {
         return;
       }
 
-      const slides = foundPresentation.slides?.length
-        ? foundPresentation.slides
-        : [{}];
+      const slides = foundPresentation.slides?.length ? foundPresentation.slides : [{}];
 
       const normalisedPresentation = {
         ...foundPresentation,
@@ -103,9 +158,12 @@ const Edit: React.FC = () => {
       setPresentation(normalisedPresentation);
 
       if (typeof preferredIndex === 'number') {
-        setCurrentSlideIndex(clampIndex(preferredIndex, slides.length));
+        const nextIndex = clampIndex(preferredIndex, slides.length);
+        setCurrentSlideIndex(nextIndex);
+        setPreviewSlideIndex(nextIndex);
       } else {
         setCurrentSlideIndex((prev) => clampIndex(prev, slides.length));
+        setPreviewSlideIndex((prev) => clampIndex(prev, slides.length));
       }
     } catch (err) {
       const message =
@@ -114,143 +172,57 @@ const Edit: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-      <Modal
-        title="Are you sure?"
-        open={deleteModalOpen}
-        onCancel={() => setDeleteModalOpen(false)}
-        footer={[
-          <Button key="no" onClick={() => setDeleteModalOpen(false)}>
-            No
-          </Button>,
-          <Button
-            key="yes"
-            type="primary"
-            danger
-            onClick={handleDeletePresentation}
-          >
-            Yes
-          </Button>,
-        ]}
-      >
-        <p>This presentation will be deleted permanently.</p>
-      </Modal>
+  useEffect(() => {
+    void loadPresentation(0);
+  }, [presentationId]);
 
-      <Modal
-        title="Create new slide?"
-        open={createSlideModalOpen}
-        onCancel={() => setCreateSlideModalOpen(false)}
-        footer={[
-          <Button key="cancel" onClick={() => setCreateSlideModalOpen(false)}>
-            Cancel
-          </Button>,
-          <Button
-            key="create"
-            type="primary"
-            loading={addingSlide}
-            onClick={handleAddSlide}
-          >
-            Create
-          </Button>,
-        ]}
-      >
-        <p>A new slide will be added to the end of this presentation.</p>
-      </Modal>
+  const handleDeletePresentation = async () => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
 
-      <Modal
-        title="Delete this slide?"
-        open={deleteSlideModalOpen}
-        onCancel={() => setDeleteSlideModalOpen(false)}
-        footer={[
-          <Button key="cancel" onClick={() => setDeleteSlideModalOpen(false)}>
-            Cancel
-          </Button>,
-          <Button
-            key="delete"
-            type="primary"
-            danger
-            loading={deletingSlide}
-            onClick={handleDeleteSlide}
-          >
-            Delete
-          </Button>,
-        ]}
-      >
-        <p>This will delete the current slide.</p>
-      </Modal>
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-      <Modal
-        title="Edit Title"
-        open={titleModalOpen}
-        onCancel={() => setTitleModalOpen(false)}
-        footer={null}
-      >
-        <Form form={titleForm} layout="vertical" onFinish={handleSaveTitle}>
-          <Form.Item
-            label="Presentation Title"
-            name="title"
-            rules={[{ required: true, message: 'Please enter a title' }]}
-          >
-            <Input />
-          </Form.Item>
+      const updatedPresentations = presentations.filter(
+        (item) => String(item.id) !== String(presentationId)
+      );
 
-          <Form.Item style={{ marginBottom: 0 }}>
-            <Button type="primary" htmlType="submit" loading={savingTitle} block>
-              Save
-            </Button>
-          </Form.Item>
-        </Form>
-      </Modal>
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
 
-      <Modal
-        title="Update Thumbnail"
-        open={thumbnailModalOpen}
-        onCancel={() => setThumbnailModalOpen(false)}
-        footer={[
-          <Button key="cancel" onClick={() => setThumbnailModalOpen(false)}>
-            Cancel
-          </Button>,
-          <Button
-            key="save"
-            type="primary"
-            loading={savingThumbnail}
-            onClick={handleSaveThumbnail}
-          >
-            Save
-          </Button>,
-        ]}
-      >
-        <div className={styles.thumbnailModalBody}>
-          <div className={styles.thumbnailModalPreviewWrap}>
-            {newThumbnail ? (
-              <div
-                className={styles.thumbnailModalPreview}
-                style={{ backgroundImage: `url(${newThumbnail})` }}
-              />
-            ) : (
-              <div className={styles.thumbnailModalEmpty}>No thumbnail selected</div>
-            )}
-          </div>
+      setDeleteModalOpen(false);
+      navigate('/dashboard');
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete presentation';
+      showError(message);
+    }
+  };
 
-          <Upload
-            beforeUpload={handleThumbnailBeforeUpload}
-            maxCount={1}
-            fileList={[] as UploadFile[]}
-            showUploadList={false}
-          >
-            <Button block>Upload New Thumbnail</Button>
-          </Upload>
-        </div>
-      </Modal>
+  const openTitleModal = () => {
+    if (!presentation) return;
+    titleForm.setFieldsValue({ title: presentation.name });
+    setTitleModalOpen(true);
+  };
 
-      <ErrorPopup
-        open={errorOpen}
-        message={errorMessage}
-        onClose={() => setErrorOpen(false)}
-      />
-    </div>
-  );
-};
+  const handleSaveTitle = async (values: TitleFormValues) => {
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
+      }
 
-export default Edit;
+      setSavingTitle(true);
+
