@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Modal, Spin, Form, Input, Upload } from 'antd';
+import { Button, Modal, Spin, Form, Input, Upload, InputNumber } from 'antd';
 import type { UploadFile } from 'antd/es/upload/interface';
 import {
   EditOutlined,
@@ -10,20 +10,36 @@ import {
   DeleteOutlined,
   PlayCircleOutlined,
   CloseOutlined,
+  FontSizeOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
 import ErrorPopup from '../utils/ErrorPopup';
 import styles from './edit.module.css';
 
-type Slide = Record<string, unknown>;
+type TextElement = {
+  id: string;
+  type: 'text';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  fontSize: number;
+  color: string;
+  layer: number;
+};
+
+type SlideData = {
+  elements: TextElement[];
+};
 
 type Presentation = {
   id: number | string;
   name: string;
   description?: string;
   thumbnail?: string;
-  slides: Slide[];
+  slides: SlideData[];
 };
 
 type StoreResponse = {
@@ -36,19 +52,125 @@ type TitleFormValues = {
   title: string;
 };
 
+type TextFormValues = {
+  width: number;
+  height: number;
+  text: string;
+  fontSize: number;
+  color: string;
+  x?: number;
+  y?: number;
+};
+
 type SlideCanvasProps = {
   title: string;
   description?: string;
   slideNumber: number;
+  elements: TextElement[];
   variant: 'main' | 'thumb' | 'fullscreen';
+  onEditText?: (element: TextElement) => void;
+  onDeleteText?: (elementId: string) => void;
+};
+
+const clampPercent = (value: number) => {
+  if (Number.isNaN(value)) return 0;
+  return Math.min(100, Math.max(0, value));
+};
+
+const isHexColor = (value: string) => /^#([0-9a-fA-F]{6})$/.test(value);
+
+const normaliseSlides = (slides: unknown): SlideData[] => {
+  if (!Array.isArray(slides) || slides.length === 0) {
+    return [{ elements: [] }];
+  }
+
+  return slides.map((slide) => {
+    if (
+      slide &&
+      typeof slide === 'object' &&
+      'elements' in slide &&
+      Array.isArray((slide as SlideData).elements)
+    ) {
+      return {
+        elements: (slide as SlideData).elements
+          .filter((element) => element && typeof element === 'object')
+          .map((element) => {
+            const textElement = element as TextElement;
+            return {
+              id: textElement.id,
+              type: 'text',
+              x: clampPercent(Number(textElement.x ?? 0)),
+              y: clampPercent(Number(textElement.y ?? 0)),
+              width: clampPercent(Number(textElement.width ?? 30)),
+              height: clampPercent(Number(textElement.height ?? 20)),
+              text: String(textElement.text ?? ''),
+              fontSize: Number(textElement.fontSize ?? 1),
+              color: String(textElement.color ?? '#111111'),
+              layer: Number(textElement.layer ?? 1),
+            };
+          }),
+      };
+    }
+
+    return { elements: [] };
+  });
 };
 
 const SlideCanvas: React.FC<SlideCanvasProps> = ({
   title,
   description,
   slideNumber,
+  elements,
   variant,
+  onEditText,
+  onDeleteText,
 }) => {
+  const renderTextElements = () =>
+    [...elements]
+      .sort((a, b) => a.layer - b.layer)
+      .map((element) => {
+        const interactive = variant === 'main';
+        return (
+          <div
+            key={element.id}
+            className={`${styles.textElement} ${
+              variant === 'thumb'
+                ? styles.textElementThumb
+                : variant === 'fullscreen'
+                ? styles.textElementFullscreen
+                : ''
+            }`}
+            style={{
+              left: `${element.x}%`,
+              top: `${element.y}%`,
+              width: `${element.width}%`,
+              height: `${element.height}%`,
+              zIndex: element.layer,
+              color: element.color,
+              fontSize:
+                variant === 'thumb'
+                  ? `${Math.max(element.fontSize * 0.42, 0.3)}em`
+                  : variant === 'fullscreen'
+                  ? `${element.fontSize * 1.2}em`
+                  : `${element.fontSize}em`,
+            }}
+            onDoubleClick={
+              interactive && onEditText ? () => onEditText(element) : undefined
+            }
+            onContextMenu={
+              interactive && onDeleteText
+                ? (e) => {
+                    e.preventDefault();
+                    onDeleteText(element.id);
+                  }
+                : undefined
+            }
+          >
+            {element.text}
+          </div>
+        );
+      });
+
   if (variant === 'thumb') {
     return (
       <div className={styles.thumbCanvasInner}>
@@ -56,6 +178,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
         <div className={styles.thumbCanvasDescription}>
           {description || 'Empty slide'}
         </div>
+        {renderTextElements()}
         <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
       </div>
     );
@@ -70,6 +193,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             {description || 'Empty slide'}
           </p>
         </div>
+        {renderTextElements()}
         <div className={styles.fullscreenSlideNumber}>{slideNumber}</div>
       </>
     );
@@ -81,6 +205,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
         <h2 className={styles.slideTitle}>{title}</h2>
         <p className={styles.slideDescription}>{description || 'Empty slide'}</p>
       </div>
+      {renderTextElements()}
       <div className={styles.slideNumber}>{slideNumber}</div>
     </>
   );
@@ -102,14 +227,19 @@ const Edit: React.FC = () => {
   const [deleteSlideModalOpen, setDeleteSlideModalOpen] = useState(false);
   const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
 
+  const [textModalOpen, setTextModalOpen] = useState(false);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
   const [savingThumbnail, setSavingThumbnail] = useState(false);
   const [addingSlide, setAddingSlide] = useState(false);
   const [deletingSlide, setDeletingSlide] = useState(false);
+  const [savingText, setSavingText] = useState(false);
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [titleForm] = Form.useForm<TitleFormValues>();
+  const [textForm] = Form.useForm<TextFormValues>();
 
   const fullscreenRef = useRef<HTMLDivElement | null>(null);
   const token = localStorage.getItem('token');
@@ -148,7 +278,7 @@ const Edit: React.FC = () => {
         return;
       }
 
-      const slides = foundPresentation.slides?.length ? foundPresentation.slides : [{}];
+      const slides = normaliseSlides(foundPresentation.slides);
 
       const normalisedPresentation = {
         ...foundPresentation,
@@ -343,8 +473,8 @@ const Edit: React.FC = () => {
           return item;
         }
 
-        const existingSlides = item.slides?.length ? item.slides : [{}];
-        const updatedSlides = [...existingSlides, {}];
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = [...existingSlides, { elements: [] }];
         newSlideIndex = updatedSlides.length - 1;
 
         return {
@@ -377,172 +507,10 @@ const Edit: React.FC = () => {
   const handleDeleteSlide = async () => {
     if (!presentation) return;
 
-    const slides = presentation.slides?.length ? presentation.slides : [{}];
+    const slides = normaliseSlides(presentation.slides);
 
     if (slides.length === 1) {
-      setDeleteSlideModalOpen(false);
-      showError('You cannot delete the only slide. Please delete the presentation instead.');
-      return;
-    }
 
-    try {
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
-      setDeletingSlide(true);
-
-      const data = await get<StoreResponse>('/store', token);
-      const presentations = data.store?.presentations || [];
-
-      let nextIndex = 0;
-
-      const updatedPresentations = presentations.map((item) => {
-        if (String(item.id) !== String(presentationId)) {
-          return item;
-        }
-
-        const existingSlides = item.slides?.length ? item.slides : [{}];
-        const updatedSlides = existingSlides.filter(
-          (_, index) => index !== currentSlideIndex
-        );
-
-        nextIndex = Math.max(currentSlideIndex - 1, 0);
-
-        return {
-          ...item,
-          slides: updatedSlides,
-        };
-      });
-
-      await put(
-        '/store',
-        {
-          store: {
-            presentations: updatedPresentations,
-          },
-        },
-        token
-      );
-
-      setDeleteSlideModalOpen(false);
-      await loadPresentation(nextIndex);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to delete slide';
-      showError(message);
-    } finally {
-      setDeletingSlide(false);
-    }
-  };
-
-  const goToPreviousSlide = () => {
-    setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
-  };
-
-  const goToNextSlide = (slidesLength: number) => {
-    setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
-  };
-
-  const goToPreviousPreviewSlide = () => {
-    setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
-  };
-
-  const goToNextPreviewSlide = (slidesLength: number) => {
-    setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
-  };
-
-  const openPreview = () => {
-    setPreviewSlideIndex(currentSlideIndex);
-    setFullscreenPreviewOpen(true);
-  };
-
-  const closePreview = async () => {
-    if (document.fullscreenElement) {
-      try {
-        await document.exitFullscreen();
-      } catch {
-        setFullscreenPreviewOpen(false);
-      }
-    } else {
-      setFullscreenPreviewOpen(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!fullscreenPreviewOpen) return;
-
-    const enterFullscreen = async () => {
-      if (fullscreenRef.current && !document.fullscreenElement) {
-        try {
-          await fullscreenRef.current.requestFullscreen();
-        } catch {
-          return;
-        }
-      }
-    };
-
-    void enterFullscreen();
-
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        setFullscreenPreviewOpen(false);
-      }
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, [fullscreenPreviewOpen]);
-
-  useEffect(() => {
-    if (!presentation) return;
-
-    const slidesLength = presentation.slides?.length || 1;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (fullscreenPreviewOpen) {
-        if (event.key === 'ArrowLeft' && previewSlideIndex > 0) {
-          setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
-        }
-
-        if (event.key === 'ArrowRight' && previewSlideIndex < slidesLength - 1) {
-          setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
-        }
-
-        if (event.key === 'Escape') {
-          void closePreview();
-        }
-
-        return;
-      }
-
-      if (event.key === 'ArrowLeft' && currentSlideIndex > 0) {
-        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
-      }
-
-      if (event.key === 'ArrowRight' && currentSlideIndex < slidesLength - 1) {
-        setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [presentation, currentSlideIndex, fullscreenPreviewOpen, previewSlideIndex]);
-
-  if (loading) {
-    return (
-      <div className={styles.loadingWrap}>
-        <Spin size="large" />
-      </div>
-    );
-  }
 
   if (!presentation) {
     return null;
@@ -600,6 +568,15 @@ const Edit: React.FC = () => {
                   onClick={openThumbnailModal}
                 >
                   Update Thumbnail
+                </Button>
+
+                <Button
+                  icon={<PlusOutlined />}
+                  className={styles.secondaryBtn}
+                  onClick={() => setCreateSlideModalOpen(true)}
+                  loading={addingSlide}
+                >
+                  New Slide
                 </Button>
 
                 <Button
