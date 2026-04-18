@@ -854,7 +854,10 @@ const Edit: React.FC = () => {
     return null;
   }
 
-  const slides = presentation.slides?.length ? presentation.slides : [{}];
+  const slides = normaliseSlides(presentation.slides);
+  const currentSlide = slides[currentSlideIndex] || { elements: [] };
+  const previewSlide = slides[previewSlideIndex] || { elements: [] };
+
   const slideCount = slides.length;
   const currentSlideNumber = currentSlideIndex + 1;
   const isFirstSlide = currentSlideIndex === 0;
@@ -918,6 +921,14 @@ const Edit: React.FC = () => {
                 </Button>
 
                 <Button
+                  icon={<FontSizeOutlined />}
+                  className={styles.secondaryBtn}
+                  onClick={openAddTextModal}
+                >
+                  Add Text
+                </Button>
+
+                <Button
                   danger
                   icon={<DeleteOutlined />}
                   className={styles.deleteSlideBtn}
@@ -937,7 +948,7 @@ const Edit: React.FC = () => {
           <div className={styles.workspace}>
             <div className={styles.sidebar}>
               <div className={styles.sidebarInner}>
-                {slides.map((_, index) => (
+                {slides.map((slide, index) => (
                   <button
                     key={index}
                     type="button"
@@ -951,6 +962,7 @@ const Edit: React.FC = () => {
                         title={presentation.name}
                         description={presentation.description}
                         slideNumber={index + 1}
+                        elements={slide.elements}
                         variant="thumb"
                       />
                     </div>
@@ -1015,7 +1027,10 @@ const Edit: React.FC = () => {
                     title={presentation.name}
                     description={presentation.description}
                     slideNumber={currentSlideNumber}
+                    elements={currentSlide.elements}
                     variant="main"
+                    onEditText={openEditTextModal}
+                    onDeleteText={handleDeleteText}
                   />
                 </div>
               </div>
@@ -1151,6 +1166,94 @@ const Edit: React.FC = () => {
           </div>
         </Modal>
 
+        <Modal
+          title={editingTextId ? 'Edit Text Box' : 'Add Text Box'}
+          open={textModalOpen}
+          onCancel={() => {
+            setTextModalOpen(false);
+            setEditingTextId(null);
+          }}
+          footer={null}
+        >
+          <Form form={textForm} layout="vertical" onFinish={handleSaveText}>
+            <div className={styles.formRow}>
+              <Form.Item
+                label="Width (%)"
+                name="width"
+                className={styles.formHalf}
+                rules={[{ required: true, message: 'Enter width' }]}
+              >
+                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+              </Form.Item>
+
+              <Form.Item
+                label="Height (%)"
+                name="height"
+                className={styles.formHalf}
+                rules={[{ required: true, message: 'Enter height' }]}
+              >
+                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+              </Form.Item>
+            </div>
+
+            <Form.Item
+              label="Text"
+              name="text"
+              rules={[{ required: true, message: 'Please enter text' }]}
+            >
+              <Input.TextArea rows={4} />
+            </Form.Item>
+
+            <div className={styles.formRow}>
+              <Form.Item
+                label="Font Size (em)"
+                name="fontSize"
+                className={styles.formHalf}
+                rules={[{ required: true, message: 'Enter font size' }]}
+              >
+                <InputNumber min={0.1} step={0.1} precision={1} style={{ width: '100%' }} />
+              </Form.Item>
+
+              <Form.Item
+                label="HEX Color"
+                name="color"
+                className={styles.formHalf}
+                rules={[{ required: true, message: 'Enter HEX color' }]}
+              >
+                <Input placeholder="#111111" />
+              </Form.Item>
+            </div>
+
+            {editingTextId ? (
+              <div className={styles.formRow}>
+                <Form.Item
+                  label="X Position (%)"
+                  name="x"
+                  className={styles.formHalf}
+                  rules={[{ required: true, message: 'Enter x position' }]}
+                >
+                  <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                </Form.Item>
+
+                <Form.Item
+                  label="Y Position (%)"
+                  name="y"
+                  className={styles.formHalf}
+                  rules={[{ required: true, message: 'Enter y position' }]}
+                >
+                  <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                </Form.Item>
+              </div>
+            ) : null}
+
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button type="primary" htmlType="submit" loading={savingText} block>
+                Save
+              </Button>
+            </Form.Item>
+          </Form>
+        </Modal>
+
         <ErrorPopup
           open={errorOpen}
           message={errorMessage}
@@ -1202,6 +1305,7 @@ const Edit: React.FC = () => {
               title={presentation.name}
               description={presentation.description}
               slideNumber={previewSlideIndex + 1}
+              elements={previewSlide.elements}
               variant="fullscreen"
             />
           </div>
