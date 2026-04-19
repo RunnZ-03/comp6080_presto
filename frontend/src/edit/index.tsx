@@ -159,6 +159,7 @@ type SlideCanvasProps = {
   onEditText?: (element: TextElement) => void;
   onEditImage?: (element: ImageElement) => void;
   onEditVideo?: (element: VideoElement) => void;
+  onEditCode?: (element: CodeElement) => void;
   onDeleteElement?: (elementId: string) => void;
 };
 
@@ -276,6 +277,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onEditText,
   onEditImage,
   onEditVideo,
+  onEditCode,
   onDeleteElement,
 }) => {
   const renderElements = () =>
@@ -330,14 +332,62 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 ? `${element.url}${element.url.includes('?') ? '&' : '?'}autoplay=1`
                 : element.url;
 
+                return (
+                    <div
+                    key={element.id}
+                    className={`${styles.videoElement} ${
+                        variant === 'thumb'
+                        ? styles.videoElementThumb
+                        : variant === 'fullscreen'
+                            ? styles.videoElementFullscreen
+                            : ''
+                    }`}
+                    style={{
+                        left: `${element.x}%`,
+                        top: `${element.y}%`,
+                        width: `${element.width}%`,
+                        height: `${element.height}%`,
+                        zIndex: element.layer,
+                    }}
+                    onDoubleClick={
+                        interactive && onEditVideo ? () => onEditVideo(element) : undefined
+                    }
+                    onContextMenu={
+                        interactive && onDeleteElement
+                        ? (e) => {
+                            e.preventDefault();
+                            onDeleteElement(element.id);
+                            }
+                        : undefined
+                    }
+                    >
+                    {variant === 'thumb' ? (
+                        <div className={styles.videoThumbLabel}>Video</div>
+                    ) : (
+                        <>
+                        <iframe
+                            src={finalUrl}
+                            title={`video-${element.id}`}
+                            className={styles.videoFrame}
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                            allowFullScreen
+                        />
+                        {interactive ? <div className={styles.videoOverlay} /> : null}
+                        </>
+                    )}
+                    </div>
+                );
+            }
+
+        if (element.type === 'code') {
             return (
                 <div
                 key={element.id}
-                className={`${styles.videoElement} ${
+                className={`${styles.codeElement} ${
                     variant === 'thumb'
-                    ? styles.videoElementThumb
+                    ? styles.codeElementThumb
                     : variant === 'fullscreen'
-                        ? styles.videoElementFullscreen
+                        ? styles.codeElementFullscreen
                         : ''
                 }`}
                 style={{
@@ -348,7 +398,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     zIndex: element.layer,
                 }}
                 onDoubleClick={
-                    interactive && onEditVideo ? () => onEditVideo(element) : undefined
+                    interactive && onEditCode ? () => onEditCode(element) : undefined
                 }
                 onContextMenu={
                     interactive && onDeleteElement
@@ -360,18 +410,25 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 }
                 >
                 {variant === 'thumb' ? (
-                    <div className={styles.videoThumbLabel}>Video</div>
+                    <div className={styles.codeThumbLabel}>{element.language}</div>
                 ) : (
-                    <>
-                    <iframe
-                        src={finalUrl}
-                        title={`video-${element.id}`}
-                        className={styles.videoFrame}
-                        allow="autoplay; encrypted-media; picture-in-picture"
-                        allowFullScreen
-                    />
-                    {interactive ? <div className={styles.videoOverlay} /> : null}
-                    </>
+                    <SyntaxHighlighter
+                    language={element.language}
+                    style={oneLight}
+                    customStyle={{
+                        margin: 0,
+                        width: '100%',
+                        height: '100%',
+                        fontSize: `${element.fontSize}em`,
+                        background: 'transparent',
+                        overflow: 'auto',
+                        fontFamily: 'inherit',
+                    }}
+                    wrapLongLines={false}
+                    showLineNumbers={false}
+                    >
+                    {element.code}
+                    </SyntaxHighlighter>
                 )}
                 </div>
             );
@@ -1850,9 +1907,13 @@ const Edit: React.FC = () => {
                     >
                     Add Video
                 </Button>
-                <Button className={styles.toolbarBtnMuted} block disabled>
-                  Add Code
-                </Button>
+                <Button
+                    className={styles.toolbarBtn}
+                    onClick={openAddCodeModal}
+                    block
+                    >
+                    Add Code
+                    </Button>
               </div>
             </div>
 
@@ -1945,7 +2006,10 @@ const Edit: React.FC = () => {
                                 openDeleteTextConfirm(elementId);
                                 } else if (target.type === 'image') {
                                 openDeleteImageConfirm(elementId);
-                                } else {
+                                } else if (target.type === 'code'){
+                                openDeleteCodeConfirm(elementId)
+                                }
+                                else {
                                 openDeleteVideoConfirm(elementId);
                                 }
                         }}
