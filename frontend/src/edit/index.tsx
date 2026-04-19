@@ -762,8 +762,9 @@ const Edit: React.FC = () => {
   const openDeleteImageConfirm = (elementId: string) => {
   setPendingDeleteImageId(elementId);
   setDeleteImageModalOpen(true);
-};
-const handleDeleteImage = async () => {
+  };
+
+  const handleDeleteImage = async () => {
   if (!presentation || !token || !pendingDeleteImageId) return;
 
   try {
@@ -810,7 +811,114 @@ const handleDeleteImage = async () => {
       err instanceof Error ? err.message : 'Failed to delete image element';
     showError(message);
   }
-};
+  };
+
+  const handleSaveImage = async (values: ImageFormValues) => {
+  if (!presentation) return;
+
+  const finalSrc = (imageSource || values.url || '').trim();
+
+  if (!finalSrc) {
+    showError('Please provide an image URL or upload an image file.');
+    return;
+  }
+
+  if (!values.alt.trim()) {
+    showError('Please provide alt text for the image.');
+    return;
+  }
+
+  try {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    setSavingImage(true);
+
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
+
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) {
+        return item;
+      }
+
+      const existingSlides = normaliseSlides(item.slides);
+
+      const updatedSlides = existingSlides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
+
+        if (editingImageId) {
+          return {
+            ...slide,
+            elements: slide.elements.map((element) =>
+              element.type === 'image' && element.id === editingImageId
+                ? {
+                    ...element,
+                    width: clampPercent(values.width),
+                    height: clampPercent(values.height),
+                    x: clampPercent(Number(values.x ?? 0)),
+                    y: clampPercent(Number(values.y ?? 0)),
+                    src: finalSrc,
+                    alt: values.alt.trim(),
+                  }
+                : element
+            ),
+          };
+        }
+
+        const nextLayer =
+          slide.elements.length > 0
+            ? Math.max(...slide.elements.map((element) => element.layer)) + 1
+            : 1;
+
+        const newElement: ImageElement = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          type: 'image',
+          x: 0,
+          y: 0,
+          width: clampPercent(values.width),
+          height: clampPercent(values.height),
+          src: finalSrc,
+          alt: values.alt.trim(),
+          layer: nextLayer,
+        };
+
+        return {
+          ...slide,
+          elements: [...slide.elements, newElement],
+        };
+      });
+
+      return {
+        ...item,
+        slides: updatedSlides,
+      };
+    });
+
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setImageModalOpen(false);
+    setEditingImageId(null);
+    setImageSource('');
+    await loadPresentation(currentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to save image element';
+    showError(message);
+  } finally {
+    setSavingImage(false);
+  }
+  };
 
   const openAddTextModal = () => {
     setEditingTextId(null);
@@ -1175,7 +1283,12 @@ const handleDeleteImage = async () => {
                 >
                   Add Text
                 </Button>
-                <Button className={styles.toolbarBtnMuted} block disabled>
+                <Button
+                  icon={<PictureOutlined />}
+                  className={styles.toolbarBtn}
+                  onClick={openAddImageModal}
+                  block
+                  >
                   Add Image
                 </Button>
                 <Button className={styles.toolbarBtnMuted} block disabled>
@@ -1201,12 +1314,24 @@ const handleDeleteImage = async () => {
                     >
                       <div className={styles.thumbnailCanvas}>
                         <SlideCanvas
-                          title={presentation.name}
-                          description={presentation.description}
-                          slideNumber={index + 1}
-                          elements={slide.elements}
-                          variant="thumb"
-                        />
+                            title={presentation.name}
+                            description={presentation.description}
+                            slideNumber={currentSlideNumber}
+                            elements={currentSlide.elements}
+                            variant="main"
+                            onEditText={openEditTextModal}
+                            onEditImage={openEditImageModal}
+                            onDeleteElement={(elementId) => {
+                                const target = currentSlide.elements.find((el) => el.id === elementId);
+                                if (!target) return;
+
+                                if (target.type === 'text') {
+                                openDeleteTextConfirm(elementId);
+                                } else {
+                                openDeleteImageConfirm(elementId);
+                                }
+                            }}
+                            />
                       </div>
                       <div className={styles.thumbnailNumber}>{index + 1}</div>
                     </button>
@@ -1302,6 +1427,68 @@ const handleDeleteImage = async () => {
                         ]}
                         >
                         <p>This will delete the selected text box.</p>
+                    </Modal>
+                    <Modal
+                        title="Delete this image?"
+                        open={deleteImageModalOpen}
+                        onCancel={() => {
+                            setDeleteImageModalOpen(false);
+                            setPendingDeleteImageId(null);
+                        }}
+                        footer={[
+                            <Button
+                            key="cancel"
+                            onClick={() => {
+                                setDeleteImageModalOpen(false);
+                                setPendingDeleteImageId(null);
+                            }}
+                            >
+                            Cancel
+                            </Button>,
+                            <Button
+                            key="delete"
+                            type="primary"
+                            danger
+                            onClick={handleDeleteImage}
+                            >
+                            Delete
+                            </Button>,
+                        ]}
+                        >
+                        <p>This will delete the selected image.</p>
+                    </Modal>
+                    <Modal
+                        
+                          
+
+                            {editingImageId ? (
+                            <div className={styles.formRow}>
+                                <Form.Item
+                                label="X Position (%)"
+                                name="x"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter x position' }]}
+                                >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                                </Form.Item>
+
+                                <Form.Item
+                                label="Y Position (%)"
+                                name="y"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter y position' }]}
+                                >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                                </Form.Item>
+                            </div>
+                            ) : null}
+
+                            <Form.Item style={{ marginBottom: 0 }}>
+                            <Button type="primary" htmlType="submit" loading={savingImage} block>
+                                Save
+                            </Button>
+                            </Form.Item>
+                        </Form>
                     </Modal>
                   </div>
                 </div>
