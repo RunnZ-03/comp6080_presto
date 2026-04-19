@@ -131,6 +131,7 @@ type SlideCanvasProps = {
   variant: 'main' | 'thumb' | 'fullscreen';
   onEditText?: (element: TextElement) => void;
   onEditImage?: (element: ImageElement) => void;
+  onEditVideo?: (element: VideoElement) => void;
   onDeleteElement?: (elementId: string) => void;
 };
 
@@ -222,6 +223,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   variant,
   onEditText,
   onEditImage,
+  onEditVideo,
   onDeleteElement,
 }) => {
   const renderElements = () =>
@@ -269,6 +271,56 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             </div>
           );
         }
+
+        if (element.type === 'video') {
+            const finalUrl =
+                element.autoplay && !element.url.includes('autoplay=1')
+                ? `${element.url}${element.url.includes('?') ? '&' : '?'}autoplay=1`
+                : element.url;
+
+            return (
+                <div
+                key={element.id}
+                className={`${styles.videoElement} ${
+                    variant === 'thumb'
+                    ? styles.videoElementThumb
+                    : variant === 'fullscreen'
+                        ? styles.videoElementFullscreen
+                        : ''
+                }`}
+                style={{
+                    left: `${element.x}%`,
+                    top: `${element.y}%`,
+                    width: `${element.width}%`,
+                    height: `${element.height}%`,
+                    zIndex: element.layer,
+                }}
+                onDoubleClick={
+                    interactive && onEditVideo ? () => onEditVideo(element) : undefined
+                }
+                onContextMenu={
+                    interactive && onDeleteElement
+                    ? (e) => {
+                        e.preventDefault();
+                        onDeleteElement(element.id);
+                        }
+                    : undefined
+                }
+                >
+                {variant === 'thumb' ? (
+                    <div className={styles.videoThumbLabel}>Video</div>
+                ) : (
+                    <iframe
+                    src={finalUrl}
+                    title={`video-${element.id}`}
+                    className={styles.videoFrame}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    />
+                )}
+                </div>
+            );
+            }
 
         return (
           <div
@@ -1173,7 +1225,112 @@ const Edit: React.FC = () => {
   }
   };
 
-  
+  const handleSaveVideo = async (values: VideoFormValues) => {
+  if (!presentation) return;
+
+  const finalUrl = values.url.trim();
+
+  if (!finalUrl) {
+    showError('Please provide a YouTube embed URL.');
+    return;
+  }
+
+  if (!finalUrl.includes('youtube.com/embed/')) {
+    showError('Please enter a valid YouTube embed URL.');
+    return;
+  }
+
+  try {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    setSavingVideo(true);
+
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
+
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) {
+        return item;
+      }
+
+      const existingSlides = normaliseSlides(item.slides);
+
+      const updatedSlides = existingSlides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
+
+        if (editingVideoId) {
+          return {
+            ...slide,
+            elements: slide.elements.map((element) =>
+              element.type === 'video' && element.id === editingVideoId
+                ? {
+                    ...element,
+                    width: clampPercent(values.width),
+                    height: clampPercent(values.height),
+                    x: clampPercent(Number(values.x ?? 0)),
+                    y: clampPercent(Number(values.y ?? 0)),
+                    url: finalUrl,
+                    autoplay: values.autoplay,
+                  }
+                : element
+            ),
+          };
+        }
+
+        const nextLayer =
+          slide.elements.length > 0
+            ? Math.max(...slide.elements.map((element) => element.layer)) + 1
+            : 1;
+
+        const newElement: VideoElement = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          type: 'video',
+          x: 0,
+          y: 0,
+          width: clampPercent(values.width),
+          height: clampPercent(values.height),
+          url: finalUrl,
+          autoplay: values.autoplay,
+          layer: nextLayer,
+        };
+
+        return {
+          ...slide,
+          elements: [...slide.elements, newElement],
+        };
+      });
+
+      return {
+        ...item,
+        slides: updatedSlides,
+      };
+    });
+
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setVideoModalOpen(false);
+    setEditingVideoId(null);
+    videoForm.resetFields();
+    await loadPresentation(currentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to save video element';
+    showError(message);
+  } finally {
+    setSavingVideo(false);
+  }
+  };
 
   const goToPreviousSlide = () => {
     setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
@@ -1415,8 +1572,12 @@ const Edit: React.FC = () => {
                   >
                   Add Image
                 </Button>
-                <Button className={styles.toolbarBtnMuted} block disabled>
-                  Add Video
+                <Button
+                    className={styles.toolbarBtn}
+                    onClick={openAddVideoModal}
+                    block
+                    >
+                    Add Video
                 </Button>
                 <Button className={styles.toolbarBtnMuted} block disabled>
                   Add Code
@@ -1504,15 +1665,18 @@ const Edit: React.FC = () => {
                         variant="main"
                         onEditText={openEditTextModal}
                         onEditImage={openEditImageModal}
+                        onEditVideo={openEditVideoModal}
                         onDeleteElement={(elementId) => {
                             const target = currentSlide.elements.find((el) => el.id === elementId);
                             if (!target) return;
 
                             if (target.type === 'text') {
-                            openDeleteTextConfirm(elementId);
-                            } else {
-                            openDeleteImageConfirm(elementId);
-                            }
+                                openDeleteTextConfirm(elementId);
+                                } else if (target.type === 'image') {
+                                openDeleteImageConfirm(elementId);
+                                } else {
+                                openDeleteVideoConfirm(elementId);
+                                }
                         }}
                         />
                     <Modal
