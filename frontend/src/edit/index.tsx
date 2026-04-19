@@ -1820,6 +1820,102 @@ const Edit: React.FC = () => {
                             </Form.Item>
                         </Form>
                         </Modal>
+                    <Modal
+                        title={editingVideoId ? 'Edit Video' : 'Add Video'}
+                        open={videoModalOpen}
+                        onCancel={() => {
+                            setVideoModalOpen(false);
+                            setEditingVideoId(null);
+                            videoForm.resetFields();
+                        }}
+                        footer={null}
+                        >
+                        <Form form={videoForm} layout="vertical" onFinish={handleSaveVideo}>
+                            <div className={styles.formRow}>
+                            <Form.Item
+                                label="Width (%)"
+                                name="width"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter width' }]}
+                            >
+                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
+                            </Form.Item>
+
+                            <Form.Item
+                                label="Height (%)"
+                                name="height"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter height' }]}
+                            >
+                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
+                            </Form.Item>
+                            </div>
+
+                            <Form.Item
+                            label="YouTube Embed URL"
+                            name="url"
+                            rules={[{ required: true, message: 'Please enter a YouTube embed URL' }]}
+                            >
+                            <Input placeholder="https://www.youtube.com/embed/..." />
+                            </Form.Item>
+
+                            <Form.Item label="Autoplay" name="autoplay" valuePropName="checked">
+                            <input type="checkbox" />
+                            </Form.Item>
+
+                            {editingVideoId ? (
+                            <div className={styles.formRow}>
+                                <Form.Item
+                                label="X Position (%)"
+                                name="x"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter x position' }]}
+                                >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                                </Form.Item>
+
+                                <Form.Item
+                                label="Y Position (%)"
+                                name="y"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter y position' }]}
+                                >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                                </Form.Item>
+                            </div>
+                            ) : null}
+
+                            <Form.Item style={{ marginBottom: 0 }}>
+                            <Button type="primary" htmlType="submit" loading={savingVideo} block>
+                                Save
+                            </Button>
+                            </Form.Item>
+                        </Form>
+                        </Modal>
+                    <Modal
+                        title="Delete this video?"
+                        open={deleteVideoModalOpen}
+                        onCancel={() => {
+                            setDeleteVideoModalOpen(false);
+                            setPendingDeleteVideoId(null);
+                        }}
+                        footer={[
+                            <Button
+                            key="cancel"
+                            onClick={() => {
+                                setDeleteVideoModalOpen(false);
+                                setPendingDeleteVideoId(null);
+                            }}
+                            >
+                            Cancel
+                            </Button>,
+                            <Button key="delete" type="primary" danger onClick={handleDeleteVideo}>
+                            Delete
+                            </Button>,
+                        ]}
+                        >
+                        <p>This will delete the selected video.</p>
+                        </Modal>
                   </div>
                 </div>
               </div>
