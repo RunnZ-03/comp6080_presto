@@ -506,14 +506,16 @@ const Edit: React.FC = () => {
   };
 
   const handleImageBeforeUpload = async (file: File) => {
-  try {
-    const base64 = await fileToBase64(file);
-    setImageSource(base64);
-  } catch {
-    showError('Failed to read image file');
-  }
-  return false;
-};
+    try {
+        const base64 = await fileToBase64(file);
+        setImageSource(base64);
+    } catch {
+        showError('Failed to read image file');
+    }
+    return false;
+  };
+
+  
 
   const openThumbnailModal = () => {
     setNewThumbnail(presentation?.thumbnail || '');
@@ -678,10 +680,91 @@ const Edit: React.FC = () => {
   const openDeleteTextConfirm = (elementId: string) => {
   setPendingDeleteTextId(elementId);
   setDeleteTextModalOpen(true);
-};
+  };
 
-const handleDeleteText = async () => {
-  if (!presentation || !token || !pendingDeleteTextId) return;
+  const handleDeleteText = async () => {
+    if (!presentation || !token || !pendingDeleteTextId) return;
+
+    try {
+        const data = await get<StoreResponse>('/store', token);
+        const presentations = data.store?.presentations || [];
+
+        const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+            return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.map((slide, index) => {
+            if (index !== currentSlideIndex) return slide;
+            return {
+            ...slide,
+            elements: slide.elements.filter(
+                (element) => element.id !== pendingDeleteTextId
+            ),
+            };
+        });
+
+        return {
+            ...item,
+            slides: updatedSlides,
+        };
+        });
+
+        await put(
+        '/store',
+        {
+            store: {
+            presentations: updatedPresentations,
+            },
+        },
+        token
+        );
+
+        setDeleteTextModalOpen(false);
+        setPendingDeleteTextId(null);
+        await loadPresentation(currentSlideIndex);
+    } catch (err) {
+        const message =
+        err instanceof Error ? err.message : 'Failed to delete text element';
+        showError(message);
+    }
+  };
+
+  const openAddImageModal = () => {
+  setEditingImageId(null);
+  setImageSource('');
+  imageForm.setFieldsValue({
+    width: 30,
+    height: 30,
+    url: '',
+    alt: '',
+    x: 0,
+    y: 0,
+  });
+  setImageModalOpen(true);
+  };
+
+  const openEditImageModal = (element: ImageElement) => {
+  setEditingImageId(element.id);
+  setImageSource(element.src);
+  imageForm.setFieldsValue({
+    width: element.width,
+    height: element.height,
+    url: element.src.startsWith('data:') ? '' : element.src,
+    alt: element.alt,
+    x: element.x,
+    y: element.y,
+  });
+  setImageModalOpen(true);
+  };
+
+  const openDeleteImageConfirm = (elementId: string) => {
+  setPendingDeleteImageId(elementId);
+  setDeleteImageModalOpen(true);
+};
+const handleDeleteImage = async () => {
+  if (!presentation || !token || !pendingDeleteImageId) return;
 
   try {
     const data = await get<StoreResponse>('/store', token);
@@ -698,7 +781,7 @@ const handleDeleteText = async () => {
         return {
           ...slide,
           elements: slide.elements.filter(
-            (element) => element.id !== pendingDeleteTextId
+            (element) => element.id !== pendingDeleteImageId
           ),
         };
       });
@@ -719,12 +802,12 @@ const handleDeleteText = async () => {
       token
     );
 
-    setDeleteTextModalOpen(false);
-    setPendingDeleteTextId(null);
+    setDeleteImageModalOpen(false);
+    setPendingDeleteImageId(null);
     await loadPresentation(currentSlideIndex);
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : 'Failed to delete text element';
+      err instanceof Error ? err.message : 'Failed to delete image element';
     showError(message);
   }
 };
