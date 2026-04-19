@@ -17,6 +17,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { get, put } from '../utils/helpers';
 import ErrorPopup from '../utils/ErrorPopup';
 import styles from './edit.module.css';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 type TextElement = {
   id: string;
@@ -45,6 +47,8 @@ type RawElement = {
   alt?: unknown;
   url?: unknown;
   autoplay?: unknown;
+  code?: unknown;
+  language?: unknown;
   layer?: unknown;
 };
 
@@ -72,7 +76,22 @@ type VideoElement = {
   layer: number;
 };
 
-type SlideElement = TextElement | ImageElement | VideoElement;
+type CodeLanguage = 'c' | 'python' | 'javascript';
+
+type CodeElement = {
+  id: string;
+  type: 'code';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  code: string;
+  fontSize: number;
+  language: CodeLanguage;
+  layer: number;
+};
+
+type SlideElement = TextElement | ImageElement | VideoElement | CodeElement;
 
 type VideoFormValues = {
   width: number;
@@ -83,6 +102,14 @@ type VideoFormValues = {
   y?: number;
 };
 
+type CodeFormValues = {
+  width: number;
+  height: number;
+  code: string;
+  fontSize: number;
+  x?: number;
+  y?: number;
+};
 
 type SlideData = {
   elements: SlideElement[];
@@ -193,6 +220,31 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
                         height: clampPercent(Number(item.height ?? 30)),
                         url: String(item.url ?? ''),
                         autoplay: Boolean(item.autoplay ?? false),
+                        layer: Number(item.layer ?? 1),
+                    };
+                    }
+                
+                if (item.type === 'code') {
+                    const codeValue = String(item.code ?? '');
+                    const languageValue = String(item.language ?? '');
+
+                    const validLanguage: CodeLanguage =
+                        languageValue === 'c' ||
+                        languageValue === 'python' ||
+                        languageValue === 'javascript'
+                        ? (languageValue as CodeLanguage)
+                        : detectCodeLanguage(codeValue);
+
+                    return {
+                        id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                        type: 'code' as const,
+                        x: clampPercent(Number(item.x ?? 0)),
+                        y: clampPercent(Number(item.y ?? 0)),
+                        width: clampPercent(Number(item.width ?? 40)),
+                        height: clampPercent(Number(item.height ?? 30)),
+                        code: codeValue,
+                        fontSize: Number(item.fontSize ?? 1),
+                        language: validLanguage,
                         layer: Number(item.layer ?? 1),
                     };
                     }
@@ -310,13 +362,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 {variant === 'thumb' ? (
                     <div className={styles.videoThumbLabel}>Video</div>
                 ) : (
+                    <>
                     <iframe
-                    src={finalUrl}
-                    title={`video-${element.id}`}
-                    className={styles.videoFrame}
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    allowFullScreen
+                        src={finalUrl}
+                        title={`video-${element.id}`}
+                        className={styles.videoFrame}
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
                     />
+                    {interactive ? <div className={styles.videoOverlay} /> : null}
+                    </>
                 )}
                 </div>
             );
@@ -417,6 +472,13 @@ const Edit: React.FC = () => {
   const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [savingVideo, setSavingVideo] = useState(false);
   const [videoForm] = Form.useForm<VideoFormValues>();
+  const [codeModalOpen, setCodeModalOpen] = useState(false);
+  const [editingCodeId, setEditingCodeId] = useState<string | null>(null);
+  const [savingCode, setSavingCode] = useState(false);
+  const [codeForm] = Form.useForm<CodeFormValues>();
+
+  const [deleteCodeModalOpen, setDeleteCodeModalOpen] = useState(false);
+  const [pendingDeleteCodeId, setPendingDeleteCodeId] = useState<string | null>(null);
 
   const [deleteVideoModalOpen, setDeleteVideoModalOpen] = useState(false);
   const [pendingDeleteVideoId, setPendingDeleteVideoId] = useState<string | null>(null);
@@ -608,8 +670,6 @@ const Edit: React.FC = () => {
     }
     return false;
   };
-
-  
 
   const openThumbnailModal = () => {
     setNewThumbnail(presentation?.thumbnail || '');
@@ -1331,6 +1391,66 @@ const Edit: React.FC = () => {
     setSavingVideo(false);
   }
   };
+  
+  const detectCodeLanguage = (code: string): CodeLanguage => {
+  const lower = code.toLowerCase();
+
+  if (
+    /#include\s*<.*>/.test(code) ||
+    /\bprintf\s*\(/.test(code) ||
+    /\bscanf\s*\(/.test(code) ||
+    /\bint\s+main\s*\(/.test(code) ||
+    /\bmalloc\s*\(/.test(code)
+  ) {
+    return 'c';
+  }
+
+  if (
+    /\bdef\s+\w+\s*\(/.test(code) ||
+    /\bprint\s*\(/.test(code) ||
+    /\bimport\s+\w+/.test(code) ||
+    /\bfrom\s+\w+\s+import\b/.test(code) ||
+    /\belif\b/.test(lower) ||
+    /\bnone\b/.test(lower)
+  ) {
+    return 'python';
+  }
+
+  return 'javascript';
+  };
+
+  const openAddCodeModal = () => {
+  setEditingCodeId(null);
+  codeForm.setFieldsValue({
+    width: 40,
+    height: 30,
+    code: '',
+    fontSize: 1,
+    x: 0,
+    y: 0,
+  });
+  setCodeModalOpen(true);
+  };
+
+  const openEditCodeModal = (element: CodeElement) => {
+  setEditingCodeId(element.id);
+  codeForm.setFieldsValue({
+    width: element.width,
+    height: element.height,
+    code: element.code,
+    fontSize: element.fontSize,
+    x: element.x,
+    y: element.y,
+  });
+  setCodeModalOpen(true);
+  };
+
+  const openDeleteCodeConfirm = (elementId: string) => {
+  setPendingDeleteCodeId(elementId);
+  setDeleteCodeModalOpen(true);
+};
+
+
 
   const goToPreviousSlide = () => {
     setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
