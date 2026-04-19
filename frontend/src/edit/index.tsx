@@ -102,8 +102,6 @@ type ImageFormValues = {
 };
 
 type SlideCanvasProps = {
-  title: string;
-  description?: string;
   slideNumber: number;
   elements: SlideElement[];
   variant: 'main' | 'thumb' | 'fullscreen';
@@ -909,6 +907,7 @@ const Edit: React.FC = () => {
     setImageModalOpen(false);
     setEditingImageId(null);
     setImageSource('');
+    imageForm.resetFields();
     await loadPresentation(currentSlideIndex);
   } catch (err) {
     const message =
@@ -1802,8 +1801,6 @@ const Edit: React.FC = () => {
             ) : null}
 
             <SlideCanvas
-              title={presentation.name}
-              description={presentation.description}
               slideNumber={previewSlideIndex + 1}
               elements={previewSlide.elements}
               variant="fullscreen"
