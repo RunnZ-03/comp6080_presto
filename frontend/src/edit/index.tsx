@@ -43,6 +43,8 @@ type RawElement = {
   color?: unknown;
   src?: unknown;
   alt?: unknown;
+  url?: unknown;
+  autoplay?: unknown;
   layer?: unknown;
 };
 
@@ -58,7 +60,29 @@ type ImageElement = {
   layer: number;
 };
 
-type SlideElement = TextElement | ImageElement;
+type VideoElement = {
+  id: string;
+  type: 'video';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  url: string;
+  autoplay: boolean;
+  layer: number;
+};
+
+type SlideElement = TextElement | ImageElement | VideoElement;
+
+type VideoFormValues = {
+  width: number;
+  height: number;
+  url: string;
+  autoplay: boolean;
+  x?: number;
+  y?: number;
+};
+
 
 type SlideData = {
   elements: SlideElement[];
@@ -157,6 +181,20 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
                     layer: Number(item.layer ?? 1),
                     };
                 }
+
+                if (item.type === 'video') {
+                    return {
+                        id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                        type: 'video' as const,
+                        x: clampPercent(Number(item.x ?? 0)),
+                        y: clampPercent(Number(item.y ?? 0)),
+                        width: clampPercent(Number(item.width ?? 40)),
+                        height: clampPercent(Number(item.height ?? 30)),
+                        url: String(item.url ?? ''),
+                        autoplay: Boolean(item.autoplay ?? false),
+                        layer: Number(item.layer ?? 1),
+                    };
+                    }
 
                 return {
                     id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
@@ -323,6 +361,13 @@ const Edit: React.FC = () => {
   const [imageSource, setImageSource] = useState('');
   const [deleteImageModalOpen, setDeleteImageModalOpen] = useState(false);
   const [pendingDeleteImageId, setPendingDeleteImageId] = useState<string | null>(null);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
+  const [savingVideo, setSavingVideo] = useState(false);
+  const [videoForm] = Form.useForm<VideoFormValues>();
+
+  const [deleteVideoModalOpen, setDeleteVideoModalOpen] = useState(false);
+  const [pendingDeleteVideoId, setPendingDeleteVideoId] = useState<string | null>(null);
 
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
@@ -652,7 +697,7 @@ const Edit: React.FC = () => {
           slides: updatedSlides,
         };
       });
-
+      
       await put(
         '/store',
         {
@@ -1048,6 +1093,87 @@ const Edit: React.FC = () => {
       setSavingText(false);
     }
   };
+  const openAddVideoModal = () => {
+  setEditingVideoId(null);
+  videoForm.setFieldsValue({
+    width: 40,
+    height: 30,
+    url: '',
+    autoplay: false,
+    x: 0,
+    y: 0,
+  });
+  setVideoModalOpen(true);
+  };
+
+  const openEditVideoModal = (element: VideoElement) => {
+  setEditingVideoId(element.id);
+  videoForm.setFieldsValue({
+    width: element.width,
+    height: element.height,
+    url: element.url,
+    autoplay: element.autoplay,
+    x: element.x,
+    y: element.y,
+  });
+  setVideoModalOpen(true);
+  };
+
+  const openDeleteVideoConfirm = (elementId: string) => {
+  setPendingDeleteVideoId(elementId);
+  setDeleteVideoModalOpen(true);
+  };
+
+  const handleDeleteVideo = async () => {
+  if (!presentation || !token || !pendingDeleteVideoId) return;
+
+  try {
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
+
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) {
+        return item;
+      }
+
+      const existingSlides = normaliseSlides(item.slides);
+      const updatedSlides = existingSlides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
+        return {
+          ...slide,
+          elements: slide.elements.filter(
+            (element) => element.id !== pendingDeleteVideoId
+          ),
+        };
+      });
+
+      return {
+        ...item,
+        slides: updatedSlides,
+      };
+    });
+
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setDeleteVideoModalOpen(false);
+    setPendingDeleteVideoId(null);
+    await loadPresentation(currentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to delete video element';
+    showError(message);
+  }
+  };
+
+  
 
   const goToPreviousSlide = () => {
     setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
