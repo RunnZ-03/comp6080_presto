@@ -31,8 +31,22 @@ type TextElement = {
   layer: number;
 };
 
+type ImageElement = {
+  id: string;
+  type: 'image';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  src: string;
+  alt: string;
+  layer: number;
+};
+
+type SlideElement = TextElement | ImageElement;
+
 type SlideData = {
-  elements: TextElement[];
+  elements: SlideElement[];
 };
 
 type Presentation = {
@@ -63,6 +77,15 @@ type TextFormValues = {
   y?: number;
 };
 
+type ImageFormValues = {
+  width: number;
+  height: number;
+  url?: string;
+  alt: string;
+  x?: number;
+  y?: number;
+};
+
 type SlideCanvasProps = {
   title: string;
   description?: string;
@@ -70,7 +93,8 @@ type SlideCanvasProps = {
   elements: TextElement[];
   variant: 'main' | 'thumb' | 'fullscreen';
   onEditText?: (element: TextElement) => void;
-  onDeleteText?: (elementId: string) => void;
+  onEditImage?: (element: ImageElement) => void;
+  onDeleteElement?: (elementId: string) => void;
 };
 
 const clampPercent = (value: number) => {
@@ -105,20 +129,35 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
         elements: (slide as SlideData).elements
           .filter((element) => element && typeof element === 'object')
           .map((element) => {
-            const textElement = element as TextElement;
-            return {
-              id: textElement.id,
-              type: 'text',
-              x: clampPercent(Number(textElement.x ?? 0)),
-              y: clampPercent(Number(textElement.y ?? 0)),
-              width: clampPercent(Number(textElement.width ?? 30)),
-              height: clampPercent(Number(textElement.height ?? 20)),
-              text: String(textElement.text ?? ''),
-              fontSize: Number(textElement.fontSize ?? 1),
-              color: normaliseHexColor(String(textElement.color ?? '#111111')),
-              layer: Number(textElement.layer ?? 1),
-            };
-          }),
+                const item = element as Partial<TextElement & ImageElement>;
+
+                if (item.type === 'image') {
+                    return {
+                    id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                    type: 'image' as const,
+                    x: clampPercent(Number(item.x ?? 0)),
+                    y: clampPercent(Number(item.y ?? 0)),
+                    width: clampPercent(Number(item.width ?? 30)),
+                    height: clampPercent(Number(item.height ?? 30)),
+                    src: String(item.src ?? ''),
+                    alt: String(item.alt ?? ''),
+                    layer: Number(item.layer ?? 1),
+                    };
+                }
+
+                return {
+                    id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                    type: 'text' as const,
+                    x: clampPercent(Number(item.x ?? 0)),
+                    y: clampPercent(Number(item.y ?? 0)),
+                    width: clampPercent(Number(item.width ?? 30)),
+                    height: clampPercent(Number(item.height ?? 20)),
+                    text: String(item.text ?? ''),
+                    fontSize: Number(item.fontSize ?? 1),
+                    color: normaliseHexColor(String(item.color ?? '#111111')),
+                    layer: Number(item.layer ?? 1),
+                };
+                }),
       };
     }
 
@@ -133,13 +172,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   elements,
   variant,
   onEditText,
-  onDeleteText,
+  onEditImage,
+  onDeleteElement,
 }) => {
-  const renderTextElements = () =>
-    [...elements]
-      .sort((a, b) => a.layer - b.layer)
-      .map((element) => {
-        const interactive = variant === 'main';
+  const renderElements = () =>
+  [...elements]
+    .sort((a, b) => a.layer - b.layer)
+    .map((element) => {
+      const interactive = variant === 'main';
+
+      if (element.type === 'text') {
         return (
           <div
             key={element.id}
@@ -168,10 +210,10 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               interactive && onEditText ? () => onEditText(element) : undefined
             }
             onContextMenu={
-              interactive && onDeleteText
+              interactive && onDeleteElement
                 ? (e) => {
                     e.preventDefault();
-                    onDeleteText(element.id);
+                    onDeleteElement(element.id);
                   }
                 : undefined
             }
@@ -179,7 +221,45 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             {element.text}
           </div>
         );
-      });
+      }
+
+      return (
+        <div
+          key={element.id}
+          className={`${styles.imageElement} ${
+            variant === 'thumb'
+              ? styles.imageElementThumb
+              : variant === 'fullscreen'
+              ? styles.imageElementFullscreen
+              : ''
+          }`}
+          style={{
+            left: `${element.x}%`,
+            top: `${element.y}%`,
+            width: `${element.width}%`,
+            height: `${element.height}%`,
+            zIndex: element.layer,
+          }}
+          onDoubleClick={
+            interactive && onEditImage ? () => onEditImage(element) : undefined
+          }
+          onContextMenu={
+            interactive && onDeleteElement
+              ? (e) => {
+                  e.preventDefault();
+                  onDeleteElement(element.id);
+                }
+              : undefined
+          }
+        >
+          <img
+            src={element.src}
+            alt={element.alt}
+            className={styles.imageContent}
+          />
+        </div>
+      );
+    });
 
   if (variant === 'thumb') {
     return (
@@ -188,7 +268,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
         <div className={styles.thumbCanvasDescription}>
           {description || 'Empty slide'}
         </div>
-        {renderTextElements()}
+        {renderElements()}
         <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
       </div>
     );
@@ -203,7 +283,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             {description || 'Empty slide'}
           </p>
         </div>
-        {renderTextElements()}
+        {renderElements()}
         <div className={styles.fullscreenSlideNumber}>{slideNumber}</div>
       </>
     );
@@ -215,7 +295,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
         <h2 className={styles.slideTitle}>{title}</h2>
         <p className={styles.slideDescription}>{description || 'Empty slide'}</p>
       </div>
-      {renderTextElements()}
+      {renderElements()}
       <div className={styles.slideNumber}>{slideNumber}</div>
     </>
   );
@@ -239,6 +319,13 @@ const Edit: React.FC = () => {
 
   const [textModalOpen, setTextModalOpen] = useState(false);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [editingImageId, setEditingImageId] = useState<string | null>(null);
+  const [savingImage, setSavingImage] = useState(false);
+  const [imageForm] = Form.useForm<ImageFormValues>();
+  const [imageSource, setImageSource] = useState('');
+  const [deleteImageModalOpen, setDeleteImageModalOpen] = useState(false);
+  const [pendingDeleteImageId, setPendingDeleteImageId] = useState<string | null>(null);
 
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
@@ -417,6 +504,16 @@ const Edit: React.FC = () => {
     }
     return false;
   };
+
+  const handleImageBeforeUpload = async (file: File) => {
+  try {
+    const base64 = await fileToBase64(file);
+    setImageSource(base64);
+  } catch {
+    showError('Failed to read image file');
+  }
+  return false;
+};
 
   const openThumbnailModal = () => {
     setNewThumbnail(presentation?.thumbnail || '');
