@@ -642,6 +642,33 @@
   }
 }
 
+.imageElement {
+  position: absolute;
+  border: 1px solid #d1d5db;
+  background: rgba(255, 255, 255, 0.82);
+  overflow: hidden;
+  box-sizing: border-box;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.imageElementThumb {
+  border-width: 1px;
+}
+
+.imageElementFullscreen {
+  background: transparent;
+}
+
+.imageContent {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
 @media (max-width: 1280px) {
   .editorLayout {
     grid-template-columns: 1fr;
