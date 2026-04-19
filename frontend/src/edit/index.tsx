@@ -2251,6 +2251,106 @@ const Edit: React.FC = () => {
                         >
                         <p>This will delete the selected video.</p>
                         </Modal>
+                    <Modal
+                        title={editingCodeId ? 'Edit Code' : 'Add Code'}
+                        open={codeModalOpen}
+                        onCancel={() => {
+                            setCodeModalOpen(false);
+                            setEditingCodeId(null);
+                            codeForm.resetFields();
+                        }}
+                        footer={null}
+                        >
+                        <Form form={codeForm} layout="vertical" onFinish={handleSaveCode}>
+                            <div className={styles.formRow}>
+                            <Form.Item
+                                label="Width (%)"
+                                name="width"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter width' }]}
+                            >
+                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
+                            </Form.Item>
+
+                            <Form.Item
+                                label="Height (%)"
+                                name="height"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter height' }]}
+                            >
+                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
+                            </Form.Item>
+                            </div>
+
+                            <Form.Item
+                            label="Code"
+                            name="code"
+                            rules={[{ required: true, message: 'Please enter code' }]}
+                            >
+                            <Input.TextArea rows={8} />
+                            </Form.Item>
+
+                            <Form.Item
+                            label="Font Size (em)"
+                            name="fontSize"
+                            rules={[{ required: true, message: 'Enter font size' }]}
+                            >
+                            <InputNumber min={0.1} step={0.1} precision={1} style={{ width: '100%' }} />
+                            </Form.Item>
+
+                            {editingCodeId ? (
+                            <div className={styles.formRow}>
+                                <Form.Item
+                                label="X Position (%)"
+                                name="x"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter x position' }]}
+                                >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                                </Form.Item>
+
+                                <Form.Item
+                                label="Y Position (%)"
+                                name="y"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter y position' }]}
+                                >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                                </Form.Item>
+                            </div>
+                            ) : null}
+
+                            <Form.Item style={{ marginBottom: 0 }}>
+                            <Button type="primary" htmlType="submit" loading={savingCode} block>
+                                Save
+                            </Button>
+                            </Form.Item>
+                        </Form>
+                        </Modal>
+                    <Modal
+                        title="Delete this code block?"
+                        open={deleteCodeModalOpen}
+                        onCancel={() => {
+                            setDeleteCodeModalOpen(false);
+                            setPendingDeleteCodeId(null);
+                        }}
+                        footer={[
+                            <Button
+                            key="cancel"
+                            onClick={() => {
+                                setDeleteCodeModalOpen(false);
+                                setPendingDeleteCodeId(null);
+                            }}
+                            >
+                            Cancel
+                            </Button>,
+                            <Button key="delete" type="primary" danger onClick={handleDeleteCode}>
+                            Delete
+                            </Button>,
+                        ]}
+                        >
+                        <p>This will delete the selected code block.</p>
+                        </Modal>
                   </div>
                 </div>
               </div>

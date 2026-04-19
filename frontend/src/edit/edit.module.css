@@ -654,6 +654,33 @@
   cursor: pointer;
 }
 
+.codeElement {
+  position: absolute;
+  border: 1px solid #d1d5db;
+  background: rgba(255, 255, 255, 0.92);
+  overflow: hidden;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.codeElementThumb {
+  border-width: 1px;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.codeElementFullscreen {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.codeThumbLabel {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
 @media (max-width: 1280px) {
   .editorLayout {
     grid-template-columns: 1fr;
