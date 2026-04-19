@@ -31,6 +31,21 @@ type TextElement = {
   layer: number;
 };
 
+type RawElement = {
+  id?: unknown;
+  type?: unknown;
+  x?: unknown;
+  y?: unknown;
+  width?: unknown;
+  height?: unknown;
+  text?: unknown;
+  fontSize?: unknown;
+  color?: unknown;
+  src?: unknown;
+  alt?: unknown;
+  layer?: unknown;
+};
+
 type ImageElement = {
   id: string;
   type: 'image';
@@ -90,7 +105,7 @@ type SlideCanvasProps = {
   title: string;
   description?: string;
   slideNumber: number;
-  elements: TextElement[];
+  elements: SlideElement[];
   variant: 'main' | 'thumb' | 'fullscreen';
   onEditText?: (element: TextElement) => void;
   onEditImage?: (element: ImageElement) => void;
@@ -129,7 +144,7 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
         elements: (slide as SlideData).elements
           .filter((element) => element && typeof element === 'object')
           .map((element) => {
-                const item = element as Partial<TextElement & ImageElement>;
+                const item = element as RawElement;
 
                 if (item.type === 'image') {
                     return {
@@ -178,7 +193,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   const renderElements = () =>
   [...elements]
     .sort((a, b) => a.layer - b.layer)
-    .map((element) => {
+    .map((element: SlideElement) => {
       const interactive = variant === 'main';
 
       if (element.type === 'text') {
@@ -189,8 +204,8 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               variant === 'thumb'
                 ? styles.textElementThumb
                 : variant === 'fullscreen'
-                ? styles.textElementFullscreen
-                : ''
+                  ? styles.textElementFullscreen
+                  : ''
             }`}
             style={{
               left: `${element.x}%`,
@@ -201,9 +216,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               color: element.color,
               fontSize:
                 variant === 'thumb'
-                  ? `${Math.max(element.fontSize * 0.42, 0.3)}em`
-                  : variant === 'fullscreen'
-                  ? `${element.fontSize * 1.2}em`
+                  ? `${Math.max(element.fontSize * 0.35, 0.22)}em`
                   : `${element.fontSize}em`,
             }}
             onDoubleClick={
@@ -230,8 +243,8 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             variant === 'thumb'
               ? styles.imageElementThumb
               : variant === 'fullscreen'
-              ? styles.imageElementFullscreen
-              : ''
+                ? styles.imageElementFullscreen
+                : ''
           }`}
           style={{
             left: `${element.x}%`,
@@ -1397,7 +1410,7 @@ const Edit: React.FC = () => {
                         elements={currentSlide.elements}
                         variant="main"
                         onEditText={openEditTextModal}
-                        onDeleteText={openDeleteTextConfirm}
+                        onDeleteElement={openDeleteTextConfirm}
                         />
                     <Modal
                         title="Delete this text box?"
@@ -1458,8 +1471,58 @@ const Edit: React.FC = () => {
                         <p>This will delete the selected image.</p>
                     </Modal>
                     <Modal
-                        
-                          
+                        title={editingImageId ? 'Edit Image' : 'Add Image'}
+                        open={imageModalOpen}
+                        onCancel={() => {
+                            setImageModalOpen(false);
+                            setEditingImageId(null);
+                            setImageSource('');
+                        }}
+                        footer={null}
+                        >
+                        <Form form={imageForm} layout="vertical" onFinish={handleSaveImage}>
+                            <div className={styles.formRow}>
+                            <Form.Item
+                                label="Width (%)"
+                                name="width"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter width' }]}
+                            >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                            </Form.Item>
+
+                            <Form.Item
+                                label="Height (%)"
+                                name="height"
+                                className={styles.formHalf}
+                                rules={[{ required: true, message: 'Enter height' }]}
+                            >
+                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
+                            </Form.Item>
+                            </div>
+
+                            <Form.Item label="Image URL" name="url">
+                            <Input placeholder="https://example.com/image.png" />
+                            </Form.Item>
+
+                            <Form.Item label="Or Upload Image">
+                            <Upload
+                                beforeUpload={handleImageBeforeUpload}
+                                maxCount={1}
+                                fileList={[] as UploadFile[]}
+                                showUploadList={false}
+                            >
+                                <Button block>Upload Image</Button>
+                            </Upload>
+                            </Form.Item>
+
+                            <Form.Item
+                            label="Alt Text"
+                            name="alt"
+                            rules={[{ required: true, message: 'Please enter alt text' }]}
+                            >
+                            <Input placeholder="Describe the image" />
+                            </Form.Item>
 
                             {editingImageId ? (
                             <div className={styles.formRow}>
@@ -1489,7 +1552,7 @@ const Edit: React.FC = () => {
                             </Button>
                             </Form.Item>
                         </Form>
-                    </Modal>
+                        </Modal>
                   </div>
                 </div>
               </div>
