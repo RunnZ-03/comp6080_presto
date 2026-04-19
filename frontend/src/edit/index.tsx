@@ -181,8 +181,6 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
 };
 
 const SlideCanvas: React.FC<SlideCanvasProps> = ({
-  title,
-  description,
   slideNumber,
   elements,
   variant,
@@ -191,20 +189,59 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onDeleteElement,
 }) => {
   const renderElements = () =>
-  [...elements]
-    .sort((a, b) => a.layer - b.layer)
-    .map((element: SlideElement) => {
-      const interactive = variant === 'main';
+    [...elements]
+      .sort((a, b) => a.layer - b.layer)
+      .map((element: SlideElement) => {
+        const interactive = variant === 'main';
 
-      if (element.type === 'text') {
+        if (element.type === 'text') {
+          return (
+            <div
+              key={element.id}
+              className={`${styles.textElement} ${
+                variant === 'thumb'
+                  ? styles.textElementThumb
+                  : variant === 'fullscreen'
+                    ? styles.textElementFullscreen
+                    : ''
+              }`}
+              style={{
+                left: `${element.x}%`,
+                top: `${element.y}%`,
+                width: `${element.width}%`,
+                height: `${element.height}%`,
+                zIndex: element.layer,
+                color: element.color,
+                fontSize:
+                  variant === 'thumb'
+                    ? `${Math.max(element.fontSize * 0.22, 0.14)}em`
+                    : `${element.fontSize}em`,
+              }}
+              onDoubleClick={
+                interactive && onEditText ? () => onEditText(element) : undefined
+              }
+              onContextMenu={
+                interactive && onDeleteElement
+                  ? (e) => {
+                      e.preventDefault();
+                      onDeleteElement(element.id);
+                    }
+                  : undefined
+              }
+            >
+              {element.text}
+            </div>
+          );
+        }
+
         return (
           <div
             key={element.id}
-            className={`${styles.textElement} ${
+            className={`${styles.imageElement} ${
               variant === 'thumb'
-                ? styles.textElementThumb
+                ? styles.imageElementThumb
                 : variant === 'fullscreen'
-                  ? styles.textElementFullscreen
+                  ? styles.imageElementFullscreen
                   : ''
             }`}
             style={{
@@ -213,14 +250,9 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               width: `${element.width}%`,
               height: `${element.height}%`,
               zIndex: element.layer,
-              color: element.color,
-              fontSize:
-                variant === 'thumb'
-                  ? `${Math.max(element.fontSize * 0.35, 0.22)}em`
-                  : `${element.fontSize}em`,
             }}
             onDoubleClick={
-              interactive && onEditText ? () => onEditText(element) : undefined
+              interactive && onEditImage ? () => onEditImage(element) : undefined
             }
             onContextMenu={
               interactive && onDeleteElement
@@ -231,86 +263,40 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 : undefined
             }
           >
-            {element.text}
+            <img
+              src={element.src}
+              alt={element.alt}
+              className={styles.imageContent}
+            />
           </div>
         );
-      }
-
-      return (
-        <div
-          key={element.id}
-          className={`${styles.imageElement} ${
-            variant === 'thumb'
-              ? styles.imageElementThumb
-              : variant === 'fullscreen'
-                ? styles.imageElementFullscreen
-                : ''
-          }`}
-          style={{
-            left: `${element.x}%`,
-            top: `${element.y}%`,
-            width: `${element.width}%`,
-            height: `${element.height}%`,
-            zIndex: element.layer,
-          }}
-          onDoubleClick={
-            interactive && onEditImage ? () => onEditImage(element) : undefined
-          }
-          onContextMenu={
-            interactive && onDeleteElement
-              ? (e) => {
-                  e.preventDefault();
-                  onDeleteElement(element.id);
-                }
-              : undefined
-          }
-        >
-          <img
-            src={element.src}
-            alt={element.alt}
-            className={styles.imageContent}
-          />
-        </div>
-      );
-    });
+      });
 
   if (variant === 'thumb') {
     return (
-      <div className={styles.thumbCanvasInner}>
-        <div className={styles.thumbCanvasTitle}>{title}</div>
-        <div className={styles.thumbCanvasDescription}>
-          {description || 'Empty slide'}
+      <div className={styles.thumbnailCanvas}>
+        <div className={styles.thumbCanvasInner}>
+          {renderElements()}
+          <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
         </div>
-        {renderElements()}
-        <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
       </div>
     );
   }
 
   if (variant === 'fullscreen') {
     return (
-      <>
-        <div className={styles.fullscreenSlideContent}>
-          <h2 className={styles.fullscreenSlideTitle}>{title}</h2>
-          <p className={styles.fullscreenSlideDescription}>
-            {description || 'Empty slide'}
-          </p>
-        </div>
+      <div className={styles.fullscreenSlide}>
         {renderElements()}
         <div className={styles.fullscreenSlideNumber}>{slideNumber}</div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
-      <div className={styles.slideContent}>
-        <h2 className={styles.slideTitle}>{title}</h2>
-        <p className={styles.slideDescription}>{description || 'Empty slide'}</p>
-      </div>
+    <div className={styles.slide}>
       {renderElements()}
       <div className={styles.slideNumber}>{slideNumber}</div>
-    </>
+    </div>
   );
 };
 
@@ -1318,37 +1304,21 @@ const Edit: React.FC = () => {
                 <div className={styles.sidebarInner}>
                   {slides.map((slide, index) => (
                     <button
-                      key={index}
-                      type="button"
-                      className={`${styles.thumbnailItem} ${
+                        key={index}
+                        type="button"
+                        className={`${styles.thumbnailItem} ${
                         index === currentSlideIndex ? styles.thumbnailItemActive : ''
-                      }`}
-                      onClick={() => setCurrentSlideIndex(index)}
+                        }`}
+                        onClick={() => setCurrentSlideIndex(index)}
                     >
-                      <div className={styles.thumbnailCanvas}>
                         <SlideCanvas
-                            title={presentation.name}
-                            description={presentation.description}
-                            slideNumber={currentSlideNumber}
-                            elements={currentSlide.elements}
-                            variant="main"
-                            onEditText={openEditTextModal}
-                            onEditImage={openEditImageModal}
-                            onDeleteElement={(elementId) => {
-                                const target = currentSlide.elements.find((el) => el.id === elementId);
-                                if (!target) return;
-
-                                if (target.type === 'text') {
-                                openDeleteTextConfirm(elementId);
-                                } else {
-                                openDeleteImageConfirm(elementId);
-                                }
-                            }}
-                            />
-                      </div>
-                      <div className={styles.thumbnailNumber}>{index + 1}</div>
+                        slideNumber={index + 1}
+                        elements={slide.elements}
+                        variant="thumb"
+                        />
+                        <div className={styles.thumbnailNumber}>{index + 1}</div>
                     </button>
-                  ))}
+                    ))}
 
                   <div className={styles.sidebarTools}>
                     <button
@@ -1404,13 +1374,21 @@ const Edit: React.FC = () => {
                     ) : null}
 
                     <SlideCanvas
-                        title={presentation.name}
-                        description={presentation.description}
                         slideNumber={currentSlideNumber}
                         elements={currentSlide.elements}
                         variant="main"
                         onEditText={openEditTextModal}
-                        onDeleteElement={openDeleteTextConfirm}
+                        onEditImage={openEditImageModal}
+                        onDeleteElement={(elementId) => {
+                            const target = currentSlide.elements.find((el) => el.id === elementId);
+                            if (!target) return;
+
+                            if (target.type === 'text') {
+                            openDeleteTextConfirm(elementId);
+                            } else {
+                            openDeleteImageConfirm(elementId);
+                            }
+                        }}
                         />
                     <Modal
                         title="Delete this text box?"
