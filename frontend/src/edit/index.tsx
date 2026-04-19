@@ -1448,9 +1448,160 @@ const Edit: React.FC = () => {
   const openDeleteCodeConfirm = (elementId: string) => {
   setPendingDeleteCodeId(elementId);
   setDeleteCodeModalOpen(true);
-};
+  };
 
+  const handleDeleteCode = async () => {
+    if (!presentation || !token || !pendingDeleteCodeId) return;
 
+    try {
+        const data = await get<StoreResponse>('/store', token);
+        const presentations = data.store?.presentations || [];
+
+        const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+            return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.map((slide, index) => {
+            if (index !== currentSlideIndex) return slide;
+            return {
+            ...slide,
+            elements: slide.elements.filter(
+                (element) => element.id !== pendingDeleteCodeId
+            ),
+            };
+        });
+
+        return {
+            ...item,
+            slides: updatedSlides,
+        };
+        });
+
+        await put(
+        '/store',
+        {
+            store: {
+            presentations: updatedPresentations,
+            },
+        },
+        token
+        );
+
+        setDeleteCodeModalOpen(false);
+        setPendingDeleteCodeId(null);
+        await loadPresentation(currentSlideIndex);
+    } catch (err) {
+        const message =
+        err instanceof Error ? err.message : 'Failed to delete code element';
+        showError(message);
+    }
+  };
+
+  const handleSaveCode = async (values: CodeFormValues) => {
+  if (!presentation) return;
+
+  const finalCode = values.code;
+
+  if (!finalCode.trim()) {
+    showError('Please enter some code.');
+    return;
+  }
+
+  try {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    setSavingCode(true);
+
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
+
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) {
+        return item;
+      }
+
+      const existingSlides = normaliseSlides(item.slides);
+
+      const updatedSlides = existingSlides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
+
+        if (editingCodeId) {
+          return {
+            ...slide,
+            elements: slide.elements.map((element) =>
+              element.type === 'code' && element.id === editingCodeId
+                ? {
+                    ...element,
+                    width: clampPercent(values.width),
+                    height: clampPercent(values.height),
+                    x: clampPercent(Number(values.x ?? 0)),
+                    y: clampPercent(Number(values.y ?? 0)),
+                    code: finalCode,
+                    fontSize: Number(values.fontSize),
+                    language: detectCodeLanguage(finalCode),
+                  }
+                : element
+            ),
+          };
+        }
+
+        const nextLayer =
+          slide.elements.length > 0
+            ? Math.max(...slide.elements.map((element) => element.layer)) + 1
+            : 1;
+
+        const newElement: CodeElement = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          type: 'code',
+          x: 0,
+          y: 0,
+          width: clampPercent(values.width),
+          height: clampPercent(values.height),
+          code: finalCode,
+          fontSize: Number(values.fontSize),
+          language: detectCodeLanguage(finalCode),
+          layer: nextLayer,
+        };
+
+        return {
+          ...slide,
+          elements: [...slide.elements, newElement],
+        };
+      });
+
+      return {
+        ...item,
+        slides: updatedSlides,
+      };
+    });
+
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setCodeModalOpen(false);
+    setEditingCodeId(null);
+    codeForm.resetFields();
+    await loadPresentation(currentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to save code element';
+    showError(message);
+  } finally {
+    setSavingCode(false);
+  }
+  };
 
   const goToPreviousSlide = () => {
     setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
