@@ -290,252 +290,33 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onMoveHandleMouseDown,
 }) => {
     const renderMoveHandles = (element: SlideElement) => {
-  if (variant !== 'main') return null;
-  if (selectedElementId !== element.id) return null;
-  if (!onMoveHandleMouseDown) return null;
-
-  return (
-    <>
-      <div
-        className={`${styles.moveHandle} ${styles.handleTopLeft}`}
-        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-      />
-      <div
-        className={`${styles.moveHandle} ${styles.handleTopRight}`}
-        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-      />
-      <div
-        className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
-        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-      />
-      <div
-        className={`${styles.moveHandle} ${styles.handleBottomRight}`}
-        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-      />
-    </>
-  );
-};
-
-  const renderElements = () =>
-    [...elements]
-      .sort((a, b) => a.layer - b.layer)
-      .map((element: SlideElement) => {
-        const interactive = variant === 'main';
-
-        if (element.type === 'text') {
-          return (
-            <div
-              key={element.id}
-              className={`${styles.textElement} ${
-                variant === 'thumb'
-                  ? styles.textElementThumb
-                  : variant === 'fullscreen'
-                    ? styles.textElementFullscreen
-                    : ''
-              }`}
-              style={{
-                left: `${element.x}%`,
-                top: `${element.y}%`,
-                width: `${element.width}%`,
-                height: `${element.height}%`,
-                zIndex: element.layer,
-                color: element.color,
-                fontSize:
-                  variant === 'thumb'
-                    ? `${Math.max(element.fontSize * 0.22, 0.14)}em`
-                    : `${element.fontSize}em`,
-              }}
-              onDoubleClick={
-                interactive && onEditText ? () => onEditText(element) : undefined
-              }
-              onClick={(e) => {
-                e.stopPropagation();
-                if (interactive && onSelectElement) {
-                    onSelectElement(element.id);
-                }
-                }}
-              onContextMenu={
-                interactive && onDeleteElement
-                  ? (e) => {
-                      e.preventDefault();
-                      onDeleteElement(element.id);
-                    }
-                  : undefined
-              }
-            >
-              {element.text}
-              {renderMoveHandles(element)}
-            </div>
-          );
-        }
-
-        if (element.type === 'video') {
-            const finalUrl =
-                element.autoplay && !element.url.includes('autoplay=1')
-                ? `${element.url}${element.url.includes('?') ? '&' : '?'}autoplay=1`
-                : element.url;
-
-                return (
-                    <div
-                    key={element.id}
-                    className={`${styles.videoElement} ${
-                        variant === 'thumb'
-                        ? styles.videoElementThumb
-                        : variant === 'fullscreen'
-                            ? styles.videoElementFullscreen
-                            : ''
-                    }`}
-                    style={{
-                        left: `${element.x}%`,
-                        top: `${element.y}%`,
-                        width: `${element.width}%`,
-                        height: `${element.height}%`,
-                        zIndex: element.layer,
-                    }}
-                    onDoubleClick={
-                        interactive && onEditVideo ? () => onEditVideo(element) : undefined
-                    }
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        if (interactive && onSelectElement) {
-                            onSelectElement(element.id);
-                        }
-                        }}
-                    onContextMenu={
-                        interactive && onDeleteElement
-                        ? (e) => {
-                            e.preventDefault();
-                            onDeleteElement(element.id);
-                            }
-                        : undefined
-                    }
-                    >
-                    {variant === 'thumb' ? (
-                        <div className={styles.videoThumbLabel}>Video</div>
-                    ) : (
-                        <>
-                        <iframe
-                            src={finalUrl}
-                            title={`video-${element.id}`}
-                            className={styles.videoFrame}
-                            allow="autoplay; encrypted-media; picture-in-picture"
-                            allowFullScreen
-                        />
-                        {interactive ? <div className={styles.videoOverlay} /> : null}
-                        </>
-                    )}
-                    {renderMoveHandles(element)}
-                    </div>
-                );
-            }
-
-        if (element.type === 'code') {
-            return (
-                <div
-                key={element.id}
-                className={`${styles.codeElement} ${
-                    variant === 'thumb'
-                    ? styles.codeElementThumb
-                    : variant === 'fullscreen'
-                        ? styles.codeElementFullscreen
-                        : ''
-                }`}
-                style={{
-                    left: `${element.x}%`,
-                    top: `${element.y}%`,
-                    width: `${element.width}%`,
-                    height: `${element.height}%`,
-                    zIndex: element.layer,
-                }}
-                onDoubleClick={
-                    interactive && onEditCode ? () => onEditCode(element) : undefined
-                }
-                onClick={(e) => {
-                    e.stopPropagation();
-                    if (interactive && onSelectElement) {
-                        onSelectElement(element.id);
-                    }
-                    }}
-                onContextMenu={
-                    interactive && onDeleteElement
-                    ? (e) => {
-                        e.preventDefault();
-                        onDeleteElement(element.id);
-                        }
-                    : undefined
-                }
-                >
-                {variant === 'thumb' ? (
-                    <div className={styles.codeThumbLabel}>{element.language}</div>
-                ) : (
-                    <SyntaxHighlighter
-                    language={element.language}
-                    style={oneLight}
-                    customStyle={{
-                        margin: 0,
-                        width: '100%',
-                        height: '100%',
-                        fontSize: `${element.fontSize}em`,
-                        background: 'transparent',
-                        overflow: 'auto',
-                        fontFamily: 'inherit',
-                    }}
-                    wrapLongLines={false}
-                    showLineNumbers={false}
-                    >
-                    {element.code}
-                    </SyntaxHighlighter>
-                )}
-                {renderMoveHandles(element)}
-                </div>
-            );
-            }
+        if (variant !== 'main') return null;
+        if (selectedElementId !== element.id) return null;
+        if (!onMoveHandleMouseDown) return null;
 
         return (
-          <div
-            key={element.id}
-            className={`${styles.imageElement} ${
-              variant === 'thumb'
-                ? styles.imageElementThumb
-                : variant === 'fullscreen'
-                  ? styles.imageElementFullscreen
-                  : ''
-            }`}
-            style={{
-              left: `${element.x}%`,
-              top: `${element.y}%`,
-              width: `${element.width}%`,
-              height: `${element.height}%`,
-              zIndex: element.layer,
-            }}
-            onDoubleClick={
-              interactive && onEditImage ? () => onEditImage(element) : undefined
-            }
-            onClick={(e) => {
-                e.stopPropagation();
-                if (interactive && onSelectElement) {
-                    onSelectElement(element.id);
-                }
-               }}
-            onContextMenu={
-              interactive && onDeleteElement
-                ? (e) => {
-                    e.preventDefault();
-                    onDeleteElement(element.id);
-                  }
-                : undefined
-            }
-          >
-            <img
-              src={element.src}
-              alt={element.alt}
-              className={styles.imageContent}
+            <>
+            <div
+                className={`${styles.moveHandle} ${styles.handleTopLeft}`}
+                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
             />
-            {renderMoveHandles(element)}
-          </div>
-
+            <div
+                className={`${styles.moveHandle} ${styles.handleTopRight}`}
+                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+            />
+            <div
+                className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
+                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+            />
+            <div
+                className={`${styles.moveHandle} ${styles.handleBottomRight}`}
+                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+            />
+            </>
         );
-      });
+        };
+
+   
 
   if (variant === 'thumb') {
     return (
@@ -1478,8 +1259,6 @@ const Edit: React.FC = () => {
         const newElement: VideoElement = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           type: 'video',
-          x: 0,
-          y: 0,
           width: clampPercent(values.width),
           height: clampPercent(values.height),
           url: finalUrl,
@@ -1556,8 +1335,6 @@ const Edit: React.FC = () => {
     height: 30,
     code: '',
     fontSize: 1,
-    x: 0,
-    y: 0,
   });
   setCodeModalOpen(true);
   };
@@ -1569,8 +1346,6 @@ const Edit: React.FC = () => {
     height: element.height,
     code: element.code,
     fontSize: element.fontSize,
-    x: element.x,
-    y: element.y,
   });
   setCodeModalOpen(true);
   };
@@ -1669,8 +1444,6 @@ const Edit: React.FC = () => {
                     ...element,
                     width: clampPercent(values.width),
                     height: clampPercent(values.height),
-                    x: clampPercent(Number(values.x ?? 0)),
-                    y: clampPercent(Number(values.y ?? 0)),
                     code: finalCode,
                     fontSize: Number(values.fontSize),
                     language: detectCodeLanguage(finalCode),
@@ -1688,8 +1461,6 @@ const Edit: React.FC = () => {
         const newElement: CodeElement = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           type: 'code',
-          x: 0,
-          y: 0,
           width: clampPercent(values.width),
           height: clampPercent(values.height),
           code: finalCode,
@@ -1758,6 +1529,8 @@ const Edit: React.FC = () => {
   const goToNextSlide = (slidesLength: number) => {
     setCurrentSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
   };
+
+  const slideRef = useRef<HTMLDivElement | null>(null);
 
   const goToPreviousPreviewSlide = () => {
     setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
@@ -1849,6 +1622,8 @@ const Edit: React.FC = () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [presentation, currentSlideIndex, fullscreenPreviewOpen, previewSlideIndex]);
+
+
 
   if (loading) {
     return (
@@ -2053,7 +1828,11 @@ const Edit: React.FC = () => {
 
               <div className={styles.mainArea}>
                 <div className={styles.main}>
-                  <div className={styles.slide}>
+                  <div 
+                  className={styles.slide}
+                  ref={slideRef}
+                  onClick={() => setSelectedElementId(null)}
+                  >
                     {slideCount >= 2 ? (
                       <>
                         <button
@@ -2090,6 +1869,7 @@ const Edit: React.FC = () => {
                         onEditImage={openEditImageModal}
                         onEditVideo={openEditVideoModal}
                         onEditCode={openEditCodeModal}
+                        onMoveHandleMouseDown={handleMoveHandleMouseDown}
                         onDeleteElement={(elementId) => {
                             const target = currentSlide.elements.find((el) => el.id === elementId);
                             if (!target) return;
@@ -2220,27 +2000,7 @@ const Edit: React.FC = () => {
                             <Input placeholder="Describe the image" />
                             </Form.Item>
 
-                            {editingImageId ? (
-                            <div className={styles.formRow}>
-                                <Form.Item
-                                label="X Position (%)"
-                                name="x"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter x position' }]}
-                                >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                                </Form.Item>
-
-                                <Form.Item
-                                label="Y Position (%)"
-                                name="y"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter y position' }]}
-                                >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </div>
-                            ) : null}
+                           
 
                             <Form.Item style={{ marginBottom: 0 }}>
                             <Button type="primary" htmlType="submit" loading={savingImage} block>
@@ -2292,27 +2052,7 @@ const Edit: React.FC = () => {
                             <input type="checkbox" />
                             </Form.Item>
 
-                            {editingVideoId ? (
-                            <div className={styles.formRow}>
-                                <Form.Item
-                                label="X Position (%)"
-                                name="x"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter x position' }]}
-                                >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                                </Form.Item>
-
-                                <Form.Item
-                                label="Y Position (%)"
-                                name="y"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter y position' }]}
-                                >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </div>
-                            ) : null}
+                           
 
                             <Form.Item style={{ marginBottom: 0 }}>
                             <Button type="primary" htmlType="submit" loading={savingVideo} block>
@@ -2392,27 +2132,6 @@ const Edit: React.FC = () => {
                             <InputNumber min={0.1} step={0.1} precision={1} style={{ width: '100%' }} />
                             </Form.Item>
 
-                            {editingCodeId ? (
-                            <div className={styles.formRow}>
-                                <Form.Item
-                                label="X Position (%)"
-                                name="x"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter x position' }]}
-                                >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                                </Form.Item>
-
-                                <Form.Item
-                                label="Y Position (%)"
-                                name="y"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter y position' }]}
-                                >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </div>
-                            ) : null}
 
                             <Form.Item style={{ marginBottom: 0 }}>
                             <Button type="primary" htmlType="submit" loading={savingCode} block>
@@ -2638,27 +2357,7 @@ const Edit: React.FC = () => {
               </Form.Item>
             </div>
 
-            {editingTextId ? (
-              <div className={styles.formRow}>
-                <Form.Item
-                  label="X Position (%)"
-                  name="x"
-                  className={styles.formHalf}
-                  rules={[{ required: true, message: 'Enter x position' }]}
-                >
-                  <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                </Form.Item>
-
-                <Form.Item
-                  label="Y Position (%)"
-                  name="y"
-                  className={styles.formHalf}
-                  rules={[{ required: true, message: 'Enter y position' }]}
-                >
-                  <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </div>
-            ) : null}
+           
 
             <Form.Item style={{ marginBottom: 0 }}>
               <Button type="primary" htmlType="submit" loading={savingText} block>
