@@ -316,7 +316,200 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
         );
         };
 
-   
+    const renderElements = () =>
+    [...elements]
+      .sort((a, b) => a.layer - b.layer)
+      .map((element: SlideElement) => {
+        const interactive = variant === 'main';
+
+        if (element.type === 'text') {
+          return (
+            <div
+              key={element.id}
+              className={`${styles.textElement} ${
+                selectedElementId === element.id ? styles.elementSelected : ''
+              } ${
+                variant === 'thumb'
+                  ? styles.textElementThumb
+                  : variant === 'fullscreen'
+                    ? styles.textElementFullscreen
+                    : ''
+              }`}
+              style={{
+                left: `${element.x}%`,
+                top: `${element.y}%`,
+                width: `${element.width}%`,
+                height: `${element.height}%`,
+                zIndex: element.layer,
+                color: element.color,
+                fontSize:
+                  variant === 'thumb'
+                    ? `${Math.max(element.fontSize * 0.22, 0.14)}em`
+                    : `${element.fontSize}em`,
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (interactive && onSelectElement) {
+                  onSelectElement(element.id);
+                }
+              }}
+              onDoubleClick={
+                interactive && onEditText ? () => onEditText(element) : undefined
+              }
+              onContextMenu={
+                interactive && onDeleteElement
+                  ? (e) => {
+                      e.preventDefault();
+                      onDeleteElement(element.id);
+                    }
+                  : undefined
+              }
+            >
+              {element.text}
+              {renderMoveHandles(element)}
+            </div>
+          );
+        }
+
+        if (element.type === 'image') {
+          return (
+            <div
+              key={element.id}
+              className={`${styles.imageElement} ${
+                selectedElementId === element.id ? styles.elementSelected : ''
+              } ${
+                variant === 'thumb'
+                  ? styles.imageElementThumb
+                  : variant === 'fullscreen'
+                    ? styles.imageElementFullscreen
+                    : ''
+              }`}
+              style={{
+                left: `${element.x}%`,
+                top: `${element.y}%`,
+                width: `${element.width}%`,
+                height: `${element.height}%`,
+                zIndex: element.layer,
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (interactive && onSelectElement) {
+                  onSelectElement(element.id);
+                }
+              }}
+              onDoubleClick={
+                interactive && onEditImage ? () => onEditImage(element) : undefined
+              }
+              onContextMenu={
+                interactive && onDeleteElement
+                  ? (e) => {
+                      e.preventDefault();
+                      onDeleteElement(element.id);
+                    }
+                  : undefined
+              }
+            >
+              <img
+                src={element.src}
+                alt={element.alt}
+                className={styles.imageContent}
+              />
+              {renderMoveHandles(element)}
+            </div>
+          );
+        }
+
+        if (element.type === 'video') {
+          const finalUrl =
+            element.autoplay && !element.url.includes('autoplay=1')
+              ? `${element.url}${element.url.includes('?') ? '&' : '?'}autoplay=1`
+              : element.url;
+
+          return (
+            <div
+              key={element.id}
+              className={`${styles.videoElement} ${
+                selectedElementId === element.id ? styles.elementSelected : ''
+              } ${
+                variant === 'thumb'
+                  ? styles.videoElementThumb
+                  : variant === 'fullscreen'
+                    ? styles.videoElementFullscreen
+                    : ''
+              }`}
+              style={{
+                left: `${element.x}%`,
+                top: `${element.y}%`,
+                width: `${element.width}%`,
+                height: `${element.height}%`,
+                zIndex: element.layer,
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (interactive && onSelectElement) {
+                  onSelectElement(element.id);
+                }
+              }}
+              onDoubleClick={
+                interactive && onEditVideo ? () => onEditVideo(element) : undefined
+              }
+              onContextMenu={
+                interactive && onDeleteElement
+                  ? (e) => {
+                      e.preventDefault();
+                      onDeleteElement(element.id);
+                    }
+                  : undefined
+              }
+            >
+              {variant === 'thumb' ? (
+                <div className={styles.videoThumbLabel}>Video</div>
+              ) : (
+                <>
+                  <iframe
+                    src={finalUrl}
+                    title={`video-${element.id}`}
+                    className={styles.videoFrame}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                  {interactive ? <div className={styles.videoOverlay} /> : null}
+                </>
+              )}
+              {renderMoveHandles(element)}
+            </div>
+          );
+        }
+
+        return (
+          <div
+            key={element.id}
+            className={`${styles.codeElement} ${
+              selectedElementId === element.id ? styles.elementSelected : ''
+            } ${
+              variant === 'thumb'
+                ? styles.codeElementThumb
+                : variant === 'fullscreen'
+                  ? styles.codeElementFullscreen
+                  : ''
+            }`}
+            style={{
+              left: `${element.x}%`,
+              top: `${element.y}%`,
+              width: `${element.width}%`,
+              height: `${element.height}%`,
+              zIndex: element.layer,
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (interactive && onSelectElement) {
+                onSelectElement(element.id);
+              }
+            }}
+            onDoubleClick={
+              interactive && onEditCode ? () => onEditCode(element) : undefined
+            }
+  
 
   if (variant === 'thumb') {
     return (
