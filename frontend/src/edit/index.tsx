@@ -161,6 +161,12 @@ type SlideCanvasProps = {
   onEditVideo?: (element: VideoElement) => void;
   onEditCode?: (element: CodeElement) => void;
   onDeleteElement?: (elementId: string) => void;
+  onSelectElement?: (elementId: string | null) => void;
+  selectedElementId?: string | null;
+  onMoveHandleMouseDown?: (
+    event: React.MouseEvent<HTMLDivElement>,
+    element: SlideElement
+  ) => void;
 };
 
 const clampPercent = (value: number) => {
@@ -279,7 +285,37 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onEditVideo,
   onEditCode,
   onDeleteElement,
+  onSelectElement,
+  selectedElementId,
+  onMoveHandleMouseDown,
 }) => {
+    const renderMoveHandles = (element: SlideElement) => {
+  if (variant !== 'main') return null;
+  if (selectedElementId !== element.id) return null;
+  if (!onMoveHandleMouseDown) return null;
+
+  return (
+    <>
+      <div
+        className={`${styles.moveHandle} ${styles.handleTopLeft}`}
+        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+      />
+      <div
+        className={`${styles.moveHandle} ${styles.handleTopRight}`}
+        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+      />
+      <div
+        className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
+        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+      />
+      <div
+        className={`${styles.moveHandle} ${styles.handleBottomRight}`}
+        onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
+      />
+    </>
+  );
+};
+
   const renderElements = () =>
     [...elements]
       .sort((a, b) => a.layer - b.layer)
@@ -312,6 +348,12 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               onDoubleClick={
                 interactive && onEditText ? () => onEditText(element) : undefined
               }
+              onClick={(e) => {
+                e.stopPropagation();
+                if (interactive && onSelectElement) {
+                    onSelectElement(element.id);
+                }
+                }}
               onContextMenu={
                 interactive && onDeleteElement
                   ? (e) => {
@@ -322,6 +364,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               }
             >
               {element.text}
+              {renderMoveHandles(element)}
             </div>
           );
         }
@@ -352,6 +395,12 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     onDoubleClick={
                         interactive && onEditVideo ? () => onEditVideo(element) : undefined
                     }
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (interactive && onSelectElement) {
+                            onSelectElement(element.id);
+                        }
+                        }}
                     onContextMenu={
                         interactive && onDeleteElement
                         ? (e) => {
@@ -375,6 +424,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                         {interactive ? <div className={styles.videoOverlay} /> : null}
                         </>
                     )}
+                    {renderMoveHandles(element)}
                     </div>
                 );
             }
@@ -400,6 +450,12 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 onDoubleClick={
                     interactive && onEditCode ? () => onEditCode(element) : undefined
                 }
+                onClick={(e) => {
+                    e.stopPropagation();
+                    if (interactive && onSelectElement) {
+                        onSelectElement(element.id);
+                    }
+                    }}
                 onContextMenu={
                     interactive && onDeleteElement
                     ? (e) => {
@@ -430,6 +486,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     {element.code}
                     </SyntaxHighlighter>
                 )}
+                {renderMoveHandles(element)}
                 </div>
             );
             }
@@ -454,6 +511,12 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             onDoubleClick={
               interactive && onEditImage ? () => onEditImage(element) : undefined
             }
+            onClick={(e) => {
+                e.stopPropagation();
+                if (interactive && onSelectElement) {
+                    onSelectElement(element.id);
+                }
+               }}
             onContextMenu={
               interactive && onDeleteElement
                 ? (e) => {
@@ -468,7 +531,9 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               alt={element.alt}
               className={styles.imageContent}
             />
+            {renderMoveHandles(element)}
           </div>
+
         );
       });
 
@@ -533,12 +598,20 @@ const Edit: React.FC = () => {
   const [editingCodeId, setEditingCodeId] = useState<string | null>(null);
   const [savingCode, setSavingCode] = useState(false);
   const [codeForm] = Form.useForm<CodeFormValues>();
-
   const [deleteCodeModalOpen, setDeleteCodeModalOpen] = useState(false);
   const [pendingDeleteCodeId, setPendingDeleteCodeId] = useState<string | null>(null);
-
   const [deleteVideoModalOpen, setDeleteVideoModalOpen] = useState(false);
   const [pendingDeleteVideoId, setPendingDeleteVideoId] = useState<string | null>(null);
+
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+
+  const [draggingMove, setDraggingMove] = useState<{
+      elementId: string;
+      startMouseX: number;
+      startMouseY: number;
+      startX: number;
+      startY: number;
+      } | null>(null);
 
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
@@ -1660,6 +1733,24 @@ const Edit: React.FC = () => {
   }
   };
 
+  const handleMoveHandleMouseDown = (
+    event: React.MouseEvent<HTMLDivElement>,
+    element: SlideElement
+    ) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    setSelectedElementId(element.id);
+
+    setDraggingMove({
+        elementId: element.id,
+        startMouseX: event.clientX,
+        startMouseY: event.clientY,
+        startX: element.x,
+        startY: element.y,
+    });
+  };
+
   const goToPreviousSlide = () => {
     setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
   };
@@ -1998,21 +2089,24 @@ const Edit: React.FC = () => {
                         onEditText={openEditTextModal}
                         onEditImage={openEditImageModal}
                         onEditVideo={openEditVideoModal}
+                        onEditCode={openEditCodeModal}
                         onDeleteElement={(elementId) => {
                             const target = currentSlide.elements.find((el) => el.id === elementId);
                             if (!target) return;
 
                             if (target.type === 'text') {
-                                openDeleteTextConfirm(elementId);
-                                } else if (target.type === 'image') {
-                                openDeleteImageConfirm(elementId);
-                                } else if (target.type === 'code'){
-                                openDeleteCodeConfirm(elementId)
-                                }
-                                else {
-                                openDeleteVideoConfirm(elementId);
-                                }
+                            openDeleteTextConfirm(elementId);
+                            } else if (target.type === 'image') {
+                            openDeleteImageConfirm(elementId);
+                            } else if (target.type === 'video') {
+                            openDeleteVideoConfirm(elementId);
+                            } else {
+                            openDeleteCodeConfirm(elementId);
+                            }
                         }}
+                        selectedElementId={selectedElementId}
+                        onSelectElement={setSelectedElementId}
+                        onMoveHandleMouseDown={handleMoveHandleMouseDown}
                         />
                     <Modal
                         title="Delete this text box?"
