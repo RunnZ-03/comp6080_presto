@@ -735,6 +735,15 @@
   cursor: nwse-resize;
 }
 
+.slideStage {
+  position: relative;
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 @media (max-width: 1280px) {
   .editorLayout {
     grid-template-columns: 1fr;

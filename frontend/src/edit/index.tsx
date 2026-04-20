@@ -593,8 +593,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     className={styles.videoFrame}
                     allow="autoplay; encrypted-media; picture-in-picture"
                     allowFullScreen
-                  />
-                  {interactive ? <div className={styles.videoOverlay} /> : null}
+                />
+
+                {interactive ? (
+                    <div
+                    className={styles.videoOverlay}
+                    style={{
+                        pointerEvents: selectedElementId === element.id ? 'auto' : 'none'
+                    }}
+                    />
+                ) : null}
                 </>
               )}
               {renderResizeHandles(element)}
@@ -671,15 +679,18 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
       });
 
   if (variant === 'thumb') {
-    return (
-      <div className={styles.thumbnailCanvas} style={getBackgroundStyle(background)}>
-        <div className={styles.thumbCanvasInner}>
-          {renderElements()}
-          <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
-        </div>
+  return (
+    <div className={styles.thumbnailCanvas}>
+      <div
+        className={styles.thumbCanvasInner}
+        style={getBackgroundStyle(background)}
+      >
+        {renderElements()}
+        <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   if (variant === 'fullscreen') {
     return (
@@ -1968,7 +1979,63 @@ const Edit: React.FC = () => {
   };
   };
 
+  const handleSaveBackground = async (values: BackgroundFormValues) => {
+  if (!presentation || !token) return;
 
+  try {
+    setSavingBackground(true);
+
+    const defaultBackground = buildBackgroundConfig(
+      'default',
+      values,
+      defaultBackgroundImageSource
+    );
+
+    const currentBackground =
+      values.currentMode === 'custom'
+        ? buildBackgroundConfig('current', values, backgroundImageSource)
+        : null;
+
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
+
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) return item;
+
+      const existingSlides = normaliseSlides(item.slides);
+      const updatedSlides = existingSlides.map((slide, index) =>
+        index === currentSlideIndex
+          ? { ...slide, background: currentBackground }
+          : slide
+      );
+
+      return {
+        ...item,
+        defaultBackground,
+        slides: updatedSlides,
+      };
+    });
+
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setBackgroundModalOpen(false);
+    await loadPresentation(currentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to save background';
+    showError(message);
+  } finally {
+    setSavingBackground(false);
+  }
+  };
 
   
 
@@ -2404,12 +2471,6 @@ const Edit: React.FC = () => {
                   New Slide
                 </Button>
                 <Button
-                    className={styles.secondaryBtn}
-                    onClick={() => openBackgroundModal()}
-                    >
-                    Background
-                    </Button>
-                <Button
                   icon={<PlayCircleOutlined />}
                   className={styles.toolbarBtn}
                   onClick={openPreview}
@@ -2451,6 +2512,14 @@ const Edit: React.FC = () => {
                     >
                     Add Code
                     </Button>
+                <Button
+                icon={<ToolOutlined />}
+                className={styles.toolbarBtn}
+                onClick={openBackgroundModal}
+                block
+                >
+                Background
+                </Button>
               </div>
             </div>
 
@@ -2470,7 +2539,7 @@ const Edit: React.FC = () => {
                         slideNumber={index + 1}
                         elements={slide.elements}
                         variant="thumb"
-                        background={currentBackground}
+                        background={getResolvedBackground(previewSlide, presentation)}
                         />
                         <div className={styles.thumbnailNumber}>{index + 1}</div>
                     </button>
@@ -2501,10 +2570,10 @@ const Edit: React.FC = () => {
               <div className={styles.mainArea}>
                 <div className={styles.main}>
                   <div
-                  ref={slideRef}
-                  className={styles.slide}
-                  onClick={() => setSelectedElementId(null)}
-                  >
+                    ref={slideRef}
+                    className={styles.slideStage}
+                    onClick={() => setSelectedElementId(null)}
+                    >
                     {slideCount >= 2 ? (
                       <>
                         <button
@@ -2980,6 +3049,32 @@ const Edit: React.FC = () => {
             </Form.Item>
           </Form>
         </Modal>
+        <Modal
+            title="Background"
+            open={backgroundModalOpen}
+            onCancel={() => setBackgroundModalOpen(false)}
+            onOk={() => backgroundForm.submit()}
+            confirmLoading={savingBackground}
+            >
+            <Form
+                form={backgroundForm}
+                layout="vertical"
+                onFinish={handleSaveBackground}
+            >
+                <Form.Item
+                label="Background Type"
+                name="defaultType"
+                >
+                <Select
+                    options={[
+                    { label: 'Solid', value: 'solid' },
+                    { label: 'Gradient', value: 'gradient' },
+                    { label: 'Image', value: 'image' },
+                    ]}
+                />
+                </Form.Item>
+            </Form>
+            </Modal>
 
         <ErrorPopup
           open={errorOpen}
@@ -3032,7 +3127,7 @@ const Edit: React.FC = () => {
               slideNumber={previewSlideIndex + 1}
               elements={previewSlide.elements}
               variant="fullscreen"
-              background={currentBackground}
+              background={getResolvedBackground(previewSlide, presentation)}
             />
           </div>
         </div>
