@@ -757,7 +757,8 @@ const Edit: React.FC = () => {
   const [pendingDeleteCodeId, setPendingDeleteCodeId] = useState<string | null>(null);
   const [deleteVideoModalOpen, setDeleteVideoModalOpen] = useState(false);
   const [pendingDeleteVideoId, setPendingDeleteVideoId] = useState<string | null>(null);
-
+  const [draggingSlideIndex, setDraggingSlideIndex] = useState<number | null>(null);
+  const [dragOverSlideIndex, setDragOverSlideIndex] = useState<number | null>(null);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
 
   const [draggingMove, setDraggingMove] = useState<{
@@ -1143,6 +1144,60 @@ const Edit: React.FC = () => {
     } finally {
       setDeletingSlide(false);
     }
+  };
+
+  const handleReorderSlides = async (fromIndex: number, toIndex: number) => {
+  if (!presentation || !token) return;
+  if (fromIndex === toIndex) return;
+
+  try {
+    const data = await get<StoreResponse>('/store', token);
+    const presentations = data.store?.presentations || [];
+
+    let nextCurrentSlideIndex = currentSlideIndex;
+
+    const updatedPresentations = presentations.map((item) => {
+      if (String(item.id) !== String(presentationId)) {
+        return item;
+      }
+
+      const existingSlides = normaliseSlides(item.slides);
+      const reorderedSlides = [...existingSlides];
+      const [movedSlide] = reorderedSlides.splice(fromIndex, 1);
+      reorderedSlides.splice(toIndex, 0, movedSlide);
+
+      if (currentSlideIndex === fromIndex) {
+        nextCurrentSlideIndex = toIndex;
+      } else if (fromIndex < currentSlideIndex && toIndex >= currentSlideIndex) {
+        nextCurrentSlideIndex = currentSlideIndex - 1;
+      } else if (fromIndex > currentSlideIndex && toIndex <= currentSlideIndex) {
+        nextCurrentSlideIndex = currentSlideIndex + 1;
+      }
+
+      return {
+        ...item,
+        slides: reorderedSlides,
+      };
+    });
+
+    await put(
+      '/store',
+      {
+        store: {
+          presentations: updatedPresentations,
+        },
+      },
+      token
+    );
+
+    setDraggingSlideIndex(null);
+    setDragOverSlideIndex(null);
+    await loadPresentation(nextCurrentSlideIndex);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Failed to reorder slides';
+    showError(message);
+  }
   };
 
   const openDeleteTextConfirm = (elementId: string) => {

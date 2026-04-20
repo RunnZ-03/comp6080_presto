@@ -940,3 +940,29 @@
     flex-direction: column;
     gap: 0;
   }
+
+  .fadeOut {
+  animation: slideFadeOut 0.25s ease forwards;
+}
+
+.fadeIn {
+  animation: slideFadeIn 0.25s ease forwards;
+}
+
+@keyframes slideFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes slideFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

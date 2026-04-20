@@ -140,6 +140,8 @@ const Presentation: React.FC = () => {
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const token = localStorage.getItem('token');
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [transitionStage, setTransitionStage] = useState<'idle' | 'fadeOut' | 'fadeIn'>('idle');
 
   useEffect(() => {
     const loadPresentation = async () => {
@@ -182,10 +184,31 @@ const Presentation: React.FC = () => {
   }, [presentation]);
 
   const currentSlide = slides[currentSlideIndex];
+
   const currentBackground =
     presentation && currentSlide
       ? getResolvedBackground(currentSlide, presentation)
       : DEFAULT_BACKGROUND;
+
+  const changeSlideWithTransition = (nextIndex: number) => {
+  if (nextIndex < 0 || nextIndex >= slides.length) return;
+  if (nextIndex === currentSlideIndex) return;
+  if (isTransitioning) return;
+
+  setIsTransitioning(true);
+  setTransitionStage('fadeOut');
+
+  window.setTimeout(() => {
+    setCurrentSlideIndex(nextIndex);
+    setTransitionStage('fadeIn');
+
+    window.setTimeout(() => {
+      setTransitionStage('idle');
+      setIsTransitioning(false);
+    }, 250);
+  }, 250);
+};
+
   useEffect(() => {
   setSearchParams(
     (prev) => {
@@ -197,19 +220,19 @@ const Presentation: React.FC = () => {
   );
 }, [currentSlideIndex, setSearchParams]);
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowLeft') {
-        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
-      }
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') {
+      changeSlideWithTransition(currentSlideIndex - 1);
+    }
 
-      if (event.key === 'ArrowRight') {
-        setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1));
-      }
-    };
+    if (event.key === 'ArrowRight') {
+      changeSlideWithTransition(currentSlideIndex + 1);
+    }
+  };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slides.length]);
+  window.addEventListener('keydown', handleKeyDown);
+  return () => window.removeEventListener('keydown', handleKeyDown);
+}, [currentSlideIndex, slides.length, isTransitioning]);
 
   if (!presentation || !currentSlide) {
     return null;
@@ -221,14 +244,23 @@ const Presentation: React.FC = () => {
         className={`${styles.fullscreenArrow} ${styles.fullscreenLeftArrow} ${
           currentSlideIndex === 0 ? styles.fullscreenArrowDisabled : ''
         }`}
-        onClick={() => setCurrentSlideIndex((prev) => Math.max(prev - 1, 0))}
-        disabled={currentSlideIndex === 0}
+        onClick={() => changeSlideWithTransition(currentSlideIndex - 1)}
+        disabled={currentSlideIndex === 0 || isTransitioning}   
         aria-label="Previous slide"
       >
         <LeftOutlined />
       </button>
 
-      <div className={styles.fullscreenSlide} style={getBackgroundStyle(currentBackground)}>
+      <div
+  className={`${styles.fullscreenSlide} ${
+    transitionStage === 'fadeOut'
+      ? styles.fadeOut
+      : transitionStage === 'fadeIn'
+        ? styles.fadeIn
+        : ''
+  }`}
+  style={getBackgroundStyle(currentBackground)}
+>
         {currentSlide.elements
           .slice()
           .sort((a, b) => a.layer - b.layer)
@@ -337,10 +369,8 @@ const Presentation: React.FC = () => {
         className={`${styles.fullscreenArrow} ${styles.fullscreenRightArrow} ${
           currentSlideIndex === slides.length - 1 ? styles.fullscreenArrowDisabled : ''
         }`}
-        onClick={() =>
-          setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))
-        }
-        disabled={currentSlideIndex === slides.length - 1}
+        onClick={() => changeSlideWithTransition(currentSlideIndex + 1)}
+        disabled={currentSlideIndex === slides.length - 1 || isTransitioning}
         aria-label="Next slide"
       >
         <RightOutlined />
