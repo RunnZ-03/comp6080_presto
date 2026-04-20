@@ -96,3 +96,197 @@ const DEFAULT_BACKGROUND: BackgroundConfig = {
 const getResolvedBackground = (
   slide: SlideData,
   presentation: Presentation
+): BackgroundConfig => {
+  if (slide.background) return slide.background;
+  return presentation.defaultBackground || DEFAULT_BACKGROUND;
+};
+
+const getBackgroundStyle = (background: BackgroundConfig): React.CSSProperties => {
+  if (background.type === 'solid') {
+    return {
+      background: background.solidColor || '#ffffff',
+      backgroundImage: 'none',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+    };
+  }
+
+  if (background.type === 'gradient') {
+    return {
+      backgroundImage: `linear-gradient(${
+        background.gradientDirection || 'to bottom'
+      }, ${background.gradientFrom || '#ffffff'}, ${background.gradientTo || '#f3f4f6'})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+    };
+  }
+
+  return {
+    backgroundImage: `url(${background.imageUrl || ''})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    backgroundColor: '#ffffff',
+  };
+};
+
+const Presentation: React.FC = () => {
+  const { presentationId } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const [presentation, setPresentation] = useState<Presentation | null>(null);
+  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const token = localStorage.getItem('token');
+
+  useEffect(() => {
+    const loadPresentation = async () => {
+      try {
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
+        const data = await get<StoreResponse>('/store', token);
+        const presentations = data.store?.presentations || [];
+
+        const foundPresentation =
+          presentations.find((item) => String(item.id) === String(presentationId)) || null;
+
+        if (!foundPresentation) {
+          navigate('/dashboard');
+          return;
+        }
+
+        setPresentation(foundPresentation);
+
+        const slideFromQuery = Number(searchParams.get('slide') || 0);
+        const safeIndex = Number.isNaN(slideFromQuery)
+          ? 0
+          : Math.max(0, Math.min(slideFromQuery, foundPresentation.slides.length - 1));
+
+        setCurrentSlideIndex(safeIndex);
+      } catch {
+        navigate('/dashboard');
+      }
+    };
+
+    void loadPresentation();
+  }, [presentationId, searchParams, token, navigate]);
+
+  const slides = useMemo(() => {
+    if (!presentation?.slides?.length) return [{ elements: [], background: null }];
+    return presentation.slides;
+  }, [presentation]);
+
+  const currentSlide = slides[currentSlideIndex];
+  const currentBackground =
+    presentation && currentSlide
+      ? getResolvedBackground(currentSlide, presentation)
+      : DEFAULT_BACKGROUND;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+      }
+
+      if (event.key === 'ArrowRight') {
+        setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1));
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [slides.length]);
+
+  if (!presentation || !currentSlide) {
+    return null;
+  }
+
+  return (
+    <div className={styles.fullscreenStage}>
+      <button
+        className={`${styles.fullscreenArrow} ${styles.fullscreenLeftArrow} ${
+          currentSlideIndex === 0 ? styles.fullscreenArrowDisabled : ''
+        }`}
+        onClick={() => setCurrentSlideIndex((prev) => Math.max(prev - 1, 0))}
+        disabled={currentSlideIndex === 0}
+        aria-label="Previous slide"
+      >
+        <LeftOutlined />
+      </button>
+
+      <div className={styles.fullscreenSlide} style={getBackgroundStyle(currentBackground)}>
+        {currentSlide.elements
+          .slice()
+          .sort((a, b) => a.layer - b.layer)
+          .map((element) => {
+            if (element.type === 'text') {
+              return (
+                <div
+                  key={element.id}
+                  className={`${styles.textElement} ${styles.textElementFullscreen}`}
+                  style={{
+                    left: `${element.x}%`,
+                    top: `${element.y}%`,
+                    width: `${element.width}%`,
+                    height: `${element.height}%`,
+                    zIndex: element.layer,
+                    color: element.color,
+                    fontFamily: element.fontFamily,
+                    fontSize: `${element.fontSize}em`,
+                  }}
+                >
+                  {element.text}
+                </div>
+              );
+            }
+
+            if (element.type === 'image') {
+              return (
+                <div
+                  key={element.id}
+                  className={`${styles.imageElement} ${styles.imageElementFullscreen}`}
+                  style={{
+                    left: `${element.x}%`,
+                    top: `${element.y}%`,
+                    width: `${element.width}%`,
+                    height: `${element.height}%`,
+                    zIndex: element.layer,
+                  }}
+                >
+                  <img
+                    src={element.src}
+                    alt={element.alt}
+                    className={styles.imageContent}
+                  />
+                </div>
+              );
+            }
+
+            if (element.type === 'video') {
+              const finalUrl =
+                element.autoplay && !element.url.includes('autoplay=1')
+                  ? `${element.url}${element.url.includes('?') ? '&' : '?'}autoplay=1`
+                  : element.url;
+
+              return (
+                <div
+                  key={element.id}
+                  className={`${styles.videoElement} ${styles.videoElementFullscreen}`}
+                  style={{
+                    left: `${element.x}%`,
+                    top: `${element.y}%`,
+                    width: `${element.width}%`,
+                    height: `${element.height}%`,
+                    zIndex: element.layer,
+                  }}
+                >
+                  <iframe
+                    src={finalUrl}
+                    title={`video-${element.id}`}
+                    className={styles.videoFrame}
+                    allow="autoplay; encrypted-media; picture-in-picture"
