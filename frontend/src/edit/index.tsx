@@ -3055,25 +3055,193 @@ const Edit: React.FC = () => {
             onCancel={() => setBackgroundModalOpen(false)}
             onOk={() => backgroundForm.submit()}
             confirmLoading={savingBackground}
+            width={760}
             >
-            <Form
+            <Form<BackgroundFormValues>
                 form={backgroundForm}
                 layout="vertical"
                 onFinish={handleSaveBackground}
             >
+                <div style={{ fontWeight: 700, marginBottom: 12 }}>Current slide background</div>
+
                 <Form.Item
-                label="Background Type"
-                name="defaultType"
+                label="Use background"
+                name="currentMode"
+                rules={[{ required: true, message: 'Please choose how this slide uses background' }]}
                 >
                 <Select
                     options={[
-                    { label: 'Solid', value: 'solid' },
+                    { label: 'Use default background', value: 'default' },
+                    { label: 'Custom background for this slide', value: 'custom' },
+                    ]}
+                />
+                </Form.Item>
+
+                <Form.Item noStyle shouldUpdate={(prev, cur) => prev.currentMode !== cur.currentMode}>
+                {({ getFieldValue }) =>
+                    getFieldValue('currentMode') === 'custom' ? (
+                    <>
+                        <Form.Item
+                        label="Current slide background type"
+                        name="currentType"
+                        rules={[{ required: true, message: 'Please choose current slide background type' }]}
+                        >
+                        <Select
+                            options={[
+                            { label: 'Solid colour', value: 'solid' },
+                            { label: 'Gradient', value: 'gradient' },
+                            { label: 'Image', value: 'image' },
+                            ]}
+                        />
+                        </Form.Item>
+
+                        <Form.Item noStyle shouldUpdate={(prev, cur) => prev.currentType !== cur.currentType}>
+                        {({ getFieldValue }) => {
+                            const currentType = getFieldValue('currentType');
+
+                            if (currentType === 'solid') {
+                            return (
+                                <Form.Item
+                                label="Solid colour"
+                                name="currentSolidColor"
+                                rules={[{ required: true, message: 'Please enter a HEX colour' }]}
+                                >
+                                <Input placeholder="#ffffff" />
+                                </Form.Item>
+                            );
+                            }
+
+                            if (currentType === 'gradient') {
+                            return (
+                                <>
+                                <div className={styles.formRow}>
+                                    <Form.Item
+                                    label="Gradient from"
+                                    name="currentGradientFrom"
+                                    className={styles.formHalf}
+                                    rules={[{ required: true, message: 'Enter start colour' }]}
+                                    >
+                                    <Input placeholder="#ffffff" />
+                                    </Form.Item>
+
+                                    <Form.Item
+                                    label="Gradient to"
+                                    name="currentGradientTo"
+                                    className={styles.formHalf}
+                                    rules={[{ required: true, message: 'Enter end colour' }]}
+                                    >
+                                    <Input placeholder="#e5e7eb" />
+                                    </Form.Item>
+                                </div>
+
+                                <Form.Item
+                                    label="Gradient direction"
+                                    name="currentGradientDirection"
+                                    rules={[{ required: true, message: 'Please choose a direction' }]}
+                                >
+                                    <Select
+                                    options={[
+                                        { label: 'Top to bottom', value: 'to bottom' },
+                                        { label: 'Left to right', value: 'to right' },
+                                        { label: 'Top-left to bottom-right', value: 'to bottom right' },
+                                    ]}
+                                    />
+                                </Form.Item>
+                                </>
+                            );
+                            }
+
+                            return (
+                            <>
+                                <Form.Item label="Image URL" name="currentImageUrl">
+                                <Input
+                                    placeholder="https://example.com/background.jpg"
+                                    onChange={(e) => setBackgroundImageSource(e.target.value)}
+                                />
+                                </Form.Item>
+
+                                <Form.Item label="Or upload image">
+                                <Upload
+                                    accept="image/*"
+                                    beforeUpload={async (file) => {
+                                    try {
+                                        const base64 = await fileToBase64(file);
+                                        setBackgroundImageSource(base64);
+                                        backgroundForm.setFieldsValue({
+                                        currentImageUrl: base64,
+                                        });
+                                    } catch {
+                                        showError('Failed to read background image file');
+                                    }
+                                    return false;
+                                    }}
+                                    maxCount={1}
+                                    fileList={[]}
+                                >
+                                    <Button icon={<PictureOutlined />}>Upload current slide background</Button>
+                                </Upload>
+                                </Form.Item>
+                            </>
+                            );
+                        }}
+                        </Form.Item>
+                    </>
+                    ) : null
+                }
+                </Form.Item>
+
+                <div
+                style={{
+                    marginTop: 12,
+                    marginBottom: 12,
+                    borderTop: '1px solid #f0f0f0',
+                }}
+                />
+
+                <div style={{ fontWeight: 700, marginBottom: 12 }}>Default background</div>
+
+                <Form.Item
+                label="Default background type"
+                name="defaultType"
+                rules={[{ required: true, message: 'Please choose default background type' }]}
+                >
+                <Select
+                    options={[
+                    { label: 'Solid colour', value: 'solid' },
                     { label: 'Gradient', value: 'gradient' },
                     { label: 'Image', value: 'image' },
                     ]}
                 />
                 </Form.Item>
-            </Form>
+
+                <Form.Item noStyle shouldUpdate={(prev, cur) => prev.defaultType !== cur.defaultType}>
+                {({ getFieldValue }) => {
+                    const defaultType = getFieldValue('defaultType');
+
+                    if (defaultType === 'solid') {
+                    return (
+                        <Form.Item
+                        label="Default solid colour"
+                        name="defaultSolidColor"
+                        rules={[{ required: true, message: 'Please enter a HEX colour' }]}
+                        >
+                        <Input placeholder="#ffffff" />
+                        </Form.Item>
+                    );
+                    }
+
+                    if (defaultType === 'gradient') {
+                    return (
+                        <>
+                        <div className={styles.formRow}>
+                            <Form.Item
+      
+                        </div>
+
+                        <Form.Item
+                            label="Default gradient direction"
+                            name="defaultGradientDirection"
+ 
             </Modal>
 
         <ErrorPopup
