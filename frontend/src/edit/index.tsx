@@ -2012,6 +2012,153 @@ const Edit: React.FC = () => {
   void saveMovedElements();
 }, [draggingMove, presentation, token, presentationId]);
 
+  useEffect(() => {
+  if (!draggingResize || !presentation) return;
+
+  const handleMouseMove = (event: MouseEvent) => {
+    if (!slideRef.current) return;
+
+    const rect = slideRef.current.getBoundingClientRect();
+    const currentSlide = presentation.slides[currentSlideIndex];
+    const target = currentSlide.elements.find((el) => el.id === draggingResize.elementId);
+    if (!target) return;
+
+    const deltaXPercent =
+      ((event.clientX - draggingResize.startMouseX) / rect.width) * 100;
+    const deltaYPercent =
+      ((event.clientY - draggingResize.startMouseY) / rect.height) * 100;
+
+    let nextX = draggingResize.startX;
+    let nextY = draggingResize.startY;
+    let nextWidth = draggingResize.startWidth;
+    let nextHeight = draggingResize.startHeight;
+
+    if (draggingResize.corner === 'bottom-right') {
+      nextWidth = draggingResize.startWidth + deltaXPercent;
+      nextHeight = draggingResize.startHeight + deltaYPercent;
+    }
+
+    if (draggingResize.corner === 'bottom-left') {
+      nextX = draggingResize.startX + deltaXPercent;
+      nextWidth = draggingResize.startWidth - deltaXPercent;
+      nextHeight = draggingResize.startHeight + deltaYPercent;
+    }
+
+    if (draggingResize.corner === 'top-right') {
+      nextY = draggingResize.startY + deltaYPercent;
+      nextWidth = draggingResize.startWidth + deltaXPercent;
+      nextHeight = draggingResize.startHeight - deltaYPercent;
+    }
+
+    if (draggingResize.corner === 'top-left') {
+      nextX = draggingResize.startX + deltaXPercent;
+      nextY = draggingResize.startY + deltaYPercent;
+      nextWidth = draggingResize.startWidth - deltaXPercent;
+      nextHeight = draggingResize.startHeight - deltaYPercent;
+    }
+
+    nextWidth = Math.max(1, nextWidth);
+    nextHeight = Math.max(1, nextHeight);
+
+    if (nextX < 0) {
+      nextWidth += nextX;
+      nextX = 0;
+    }
+
+    if (nextY < 0) {
+      nextHeight += nextY;
+      nextY = 0;
+    }
+
+    if (nextX + nextWidth > 100) {
+      nextWidth = 100 - nextX;
+    }
+
+    if (nextY + nextHeight > 100) {
+      nextHeight = 100 - nextY;
+    }
+
+    nextWidth = Math.max(1, nextWidth);
+    nextHeight = Math.max(1, nextHeight);
+    nextX = Math.min(nextX, 100 - nextWidth);
+    nextY = Math.min(nextY, 100 - nextHeight);
+
+    setPresentation((prev) => {
+      if (!prev) return prev;
+
+      const updatedSlides = prev.slides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
+
+        return {
+          ...slide,
+          elements: slide.elements.map((el) =>
+            el.id === draggingResize.elementId
+              ? {
+                  ...el,
+                  x: nextX,
+                  y: nextY,
+                  width: nextWidth,
+                  height: nextHeight,
+                }
+              : el
+          ),
+        };
+      });
+
+      return {
+        ...prev,
+        slides: updatedSlides,
+      };
+    });
+  };
+
+  const handleMouseUp = () => {
+    setDraggingResize(null);
+  };
+
+  window.addEventListener('mousemove', handleMouseMove);
+  window.addEventListener('mouseup', handleMouseUp);
+
+  return () => {
+    window.removeEventListener('mousemove', handleMouseMove);
+    window.removeEventListener('mouseup', handleMouseUp);
+  };
+}, [draggingResize, presentation, currentSlideIndex]);
+  
+  useEffect(() => {
+  if (draggingResize !== null) return;
+  if (!presentation || !token) return;
+
+  const saveResizedElements = async () => {
+    try {
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) =>
+        String(item.id) === String(presentationId)
+          ? {
+              ...item,
+              slides: presentation.slides,
+            }
+          : item
+      );
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+    } catch {
+    }
+  };
+
+  void saveResizedElements();
+}, [draggingResize, presentation, token, presentationId]);
+
   if (loading) {
     return (
       <div className={styles.loadingWrap}>
