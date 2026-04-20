@@ -160,22 +160,22 @@ type SlideCanvasProps = {
   elements: SlideElement[];
   variant: 'main' | 'thumb' | 'fullscreen';
   background: BackgroundConfig;
-  onEditText?: (element: TextElement) => void;
-  onEditImage?: (element: ImageElement) => void;
-  onEditVideo?: (element: VideoElement) => void;
-  onEditCode?: (element: CodeElement) => void;
-  onDeleteElement?: (elementId: string) => void;
-  onSelectElement?: (elementId: string | null) => void;
+  onEditText?: (_element: TextElement) => void;
+  onEditImage?: (_element: ImageElement) => void;
+  onEditVideo?: (_element: VideoElement) => void;
+  onEditCode?: (_element: CodeElement) => void;
+  onDeleteElement?: (_elementId: string) => void;
+  onSelectElement?: (_elementId: string | null) => void;
   selectedElementId?: string | null;
   onElementDragMouseDown?: (
-  event: React.MouseEvent<HTMLDivElement>,
-  element: SlideElement
-) => void;
+    _event: React.MouseEvent<HTMLDivElement>,
+    _element: SlideElement
+  ) => void;
   onResizeHandleMouseDown?: (
-    event: React.MouseEvent<HTMLDivElement>,
-    element: SlideElement,
-    corner: ResizeCorner
-) => void;
+    _event: React.MouseEvent<HTMLDivElement>,
+    _element: SlideElement,
+    _corner: ResizeCorner
+  ) => void;
 };
 
 type BackgroundFormValues = {
@@ -294,84 +294,84 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
       'elements' in slide &&
       Array.isArray((slide as SlideData).elements)
     ) {
-        const rawSlide = slide as SlideData & { background?: unknown };
+      const rawSlide = slide as SlideData & { background?: unknown };
       return {
         background:
             rawSlide.background && typeof rawSlide.background === 'object'
-            ? (rawSlide.background as BackgroundConfig)
-            : null,
+              ? (rawSlide.background as BackgroundConfig)
+              : null,
         elements: (slide as SlideData).elements
           .filter((element) => element && typeof element === 'object')
           .map((element) => {
-                const item = element as RawElement;
+            const item = element as RawElement;
 
-                if (item.type === 'image') {
-                    return {
-                    id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
-                    type: 'image' as const,
-                    x: clampPercent(Number(item.x ?? 0)),
-                    y: clampPercent(Number(item.y ?? 0)),
-                    width: clampPercent(Number(item.width ?? 30)),
-                    height: clampPercent(Number(item.height ?? 30)),
-                    src: String(item.src ?? ''),
-                    alt: String(item.alt ?? ''),
-                    layer: Number(item.layer ?? 1),
-                    };
-                }
+            if (item.type === 'image') {
+              return {
+                id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                type: 'image' as const,
+                x: clampPercent(Number(item.x ?? 0)),
+                y: clampPercent(Number(item.y ?? 0)),
+                width: clampPercent(Number(item.width ?? 30)),
+                height: clampPercent(Number(item.height ?? 30)),
+                src: String(item.src ?? ''),
+                alt: String(item.alt ?? ''),
+                layer: Number(item.layer ?? 1),
+              };
+            }
 
-                if (item.type === 'video') {
-                    return {
-                        id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
-                        type: 'video' as const,
-                        x: clampPercent(Number(item.x ?? 0)),
-                        y: clampPercent(Number(item.y ?? 0)),
-                        width: clampPercent(Number(item.width ?? 40)),
-                        height: clampPercent(Number(item.height ?? 30)),
-                        url: String(item.url ?? ''),
-                        autoplay: Boolean(item.autoplay ?? false),
-                        layer: Number(item.layer ?? 1),
-                    };
-                    }
+            if (item.type === 'video') {
+              return {
+                id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                type: 'video' as const,
+                x: clampPercent(Number(item.x ?? 0)),
+                y: clampPercent(Number(item.y ?? 0)),
+                width: clampPercent(Number(item.width ?? 40)),
+                height: clampPercent(Number(item.height ?? 30)),
+                url: String(item.url ?? ''),
+                autoplay: Boolean(item.autoplay ?? false),
+                layer: Number(item.layer ?? 1),
+              };
+            }
                 
-                if (item.type === 'code') {
-                    const codeValue = String(item.code ?? '');
-                    const languageValue = String(item.language ?? '');
+            if (item.type === 'code') {
+              const codeValue = String(item.code ?? '');
+              const languageValue = String(item.language ?? '');
 
-                    const validLanguage: CodeLanguage =
+              const validLanguage: CodeLanguage =
                         languageValue === 'c' ||
                         languageValue === 'python' ||
                         languageValue === 'javascript'
-                        ? (languageValue as CodeLanguage)
-                        : detectCodeLanguage(codeValue);
+                          ? (languageValue as CodeLanguage)
+                          : detectCodeLanguage(codeValue);
 
-                    return {
-                        id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
-                        type: 'code' as const,
-                        x: clampPercent(Number(item.x ?? 0)),
-                        y: clampPercent(Number(item.y ?? 0)),
-                        width: clampPercent(Number(item.width ?? 40)),
-                        height: clampPercent(Number(item.height ?? 30)),
-                        code: codeValue,
-                        fontSize: Number(item.fontSize ?? 1),
-                        language: validLanguage,
-                        layer: Number(item.layer ?? 1),
-                    };
-                    }
+              return {
+                id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+                type: 'code' as const,
+                x: clampPercent(Number(item.x ?? 0)),
+                y: clampPercent(Number(item.y ?? 0)),
+                width: clampPercent(Number(item.width ?? 40)),
+                height: clampPercent(Number(item.height ?? 30)),
+                code: codeValue,
+                fontSize: Number(item.fontSize ?? 1),
+                language: validLanguage,
+                layer: Number(item.layer ?? 1),
+              };
+            }
 
-                return {
-                    id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
-                    type: 'text' as const,
-                    x: clampPercent(Number(item.x ?? 0)),
-                    y: clampPercent(Number(item.y ?? 0)),
-                    width: clampPercent(Number(item.width ?? 30)),
-                    height: clampPercent(Number(item.height ?? 20)),
-                    text: String(item.text ?? ''),
-                    fontSize: Number(item.fontSize ?? 1),
-                    color: normaliseHexColor(String(item.color ?? '#111111')),
-                    fontFamily: String(item.fontFamily ?? 'Arial, sans-serif'),
-                    layer: Number(item.layer ?? 1),
-                    };
-                }),
+            return {
+              id: String(item.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+              type: 'text' as const,
+              x: clampPercent(Number(item.x ?? 0)),
+              y: clampPercent(Number(item.y ?? 0)),
+              width: clampPercent(Number(item.width ?? 30)),
+              height: clampPercent(Number(item.height ?? 20)),
+              text: String(item.text ?? ''),
+              fontSize: Number(item.fontSize ?? 1),
+              color: normaliseHexColor(String(item.color ?? '#111111')),
+              fontFamily: String(item.fontFamily ?? 'Arial, sans-serif'),
+              layer: Number(item.layer ?? 1),
+            };
+          }),
       };
     }
 
@@ -394,34 +394,34 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onElementDragMouseDown,
   onResizeHandleMouseDown, 
 }) => {
-    const renderResizeHandles = (element: SlideElement) => {
-  if (variant !== 'main') return null;
-  if (selectedElementId !== element.id) return null;
-  if (!onResizeHandleMouseDown) return null;
+  const renderResizeHandles = (element: SlideElement) => {
+    if (variant !== 'main') return null;
+    if (selectedElementId !== element.id) return null;
+    if (!onResizeHandleMouseDown) return null;
 
-  return (
-    <>
-      <div
-        className={`${styles.moveHandle} ${styles.handleTopLeft}`}
-        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'top-left')}
-      />
-      <div
-        className={`${styles.moveHandle} ${styles.handleTopRight}`}
-        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'top-right')}
-      />
-      <div
-        className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
-        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'bottom-left')}
-      />
-      <div
-        className={`${styles.moveHandle} ${styles.handleBottomRight}`}
-        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'bottom-right')}
-      />
-    </>
-  );
-};
+    return (
+      <>
+        <div
+          className={`${styles.moveHandle} ${styles.handleTopLeft}`}
+          onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'top-left')}
+        />
+        <div
+          className={`${styles.moveHandle} ${styles.handleTopRight}`}
+          onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'top-right')}
+        />
+        <div
+          className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
+          onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'bottom-left')}
+        />
+        <div
+          className={`${styles.moveHandle} ${styles.handleBottomRight}`}
+          onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'bottom-right')}
+        />
+      </>
+    );
+  };
 
-    const renderElements = () =>
+  const renderElements = () =>
     [...elements]
       .sort((a, b) => a.layer - b.layer)
       .map((element: SlideElement) => {
@@ -465,16 +465,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               onContextMenu={
                 interactive && onDeleteElement
                   ? (e) => {
-                      e.preventDefault();
-                      onDeleteElement(element.id);
-                    }
+                    e.preventDefault();
+                    onDeleteElement(element.id);
+                  }
                   : undefined
               }
               onMouseDown={
                 interactive && onElementDragMouseDown
-                    ? (e) => onElementDragMouseDown(e, element)
-                    : undefined
-                }
+                  ? (e) => onElementDragMouseDown(e, element)
+                  : undefined
+              }
             >
               {element.text}
               {renderResizeHandles(element)}
@@ -514,16 +514,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               onContextMenu={
                 interactive && onDeleteElement
                   ? (e) => {
-                      e.preventDefault();
-                      onDeleteElement(element.id);
-                    }
+                    e.preventDefault();
+                    onDeleteElement(element.id);
+                  }
                   : undefined
               }
               onMouseDown={
                 interactive && onElementDragMouseDown
-                    ? (e) => onElementDragMouseDown(e, element)
-                    : undefined
-                }
+                  ? (e) => onElementDragMouseDown(e, element)
+                  : undefined
+              }
             >
               <img
                 src={element.src}
@@ -572,16 +572,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
               onContextMenu={
                 interactive && onDeleteElement
                   ? (e) => {
-                      e.preventDefault();
-                      onDeleteElement(element.id);
-                    }
+                    e.preventDefault();
+                    onDeleteElement(element.id);
+                  }
                   : undefined
               }
               onMouseDown={
                 interactive && onElementDragMouseDown
-                    ? (e) => onElementDragMouseDown(e, element)
-                    : undefined
-                }
+                  ? (e) => onElementDragMouseDown(e, element)
+                  : undefined
+              }
             >
               {variant === 'thumb' ? (
                 <div className={styles.videoThumbLabel}>Video</div>
@@ -593,16 +593,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     className={styles.videoFrame}
                     allow="autoplay; encrypted-media; picture-in-picture"
                     allowFullScreen
-                />
+                  />
 
-                {interactive ? (
+                  {interactive ? (
                     <div
-                    className={styles.videoOverlay}
-                    style={{
+                      className={styles.videoOverlay}
+                      style={{
                         pointerEvents: selectedElementId === element.id ? 'auto' : 'none'
-                    }}
+                      }}
                     />
-                ) : null}
+                  ) : null}
                 </>
               )}
               {renderResizeHandles(element)}
@@ -641,16 +641,16 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             onContextMenu={
               interactive && onDeleteElement
                 ? (e) => {
-                    e.preventDefault();
-                    onDeleteElement(element.id);
-                  }
+                  e.preventDefault();
+                  onDeleteElement(element.id);
+                }
                 : undefined
             }
             onMouseDown={
-                interactive && onElementDragMouseDown
-                    ? (e) => onElementDragMouseDown(e, element)
-                    : undefined
-                }
+              interactive && onElementDragMouseDown
+                ? (e) => onElementDragMouseDown(e, element)
+                : undefined
+            }
           >
             {variant === 'thumb' ? (
               <div className={styles.codeThumbLabel}>{element.language}</div>
@@ -679,18 +679,18 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
       });
 
   if (variant === 'thumb') {
-  return (
-    <div className={styles.thumbnailCanvas}>
-      <div
-        className={styles.thumbCanvasInner}
-        style={getBackgroundStyle(background)}
-      >
-        {renderElements()}
-        <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
+    return (
+      <div className={styles.thumbnailCanvas}>
+        <div
+          className={styles.thumbCanvasInner}
+          style={getBackgroundStyle(background)}
+        >
+          {renderElements()}
+          <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   if (variant === 'fullscreen') {
     return (
@@ -718,16 +718,15 @@ const Edit: React.FC = () => {
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   useEffect(() => {
-  setSearchParams(
-    (prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('slide', String(currentSlideIndex));
-      return next;
-    },
-    { replace: true }
-  );
-}, [currentSlideIndex, setSearchParams]);
-  const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('slide', String(currentSlideIndex));
+        return next;
+      },
+      { replace: true }
+    );
+  }, [currentSlideIndex, setSearchParams]);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
@@ -805,11 +804,6 @@ const Edit: React.FC = () => {
     setErrorOpen(true);
   };
 
-  const FONT_FAMILIES = [
-  'Arial, sans-serif',
-  '"Times New Roman", serif',
-  '"Courier New", monospace',
-] as const;
 
   const clampIndex = (index: number, length: number) => {
     if (length <= 0) return 0;
@@ -852,10 +846,8 @@ const Edit: React.FC = () => {
       if (typeof preferredIndex === 'number') {
         const nextIndex = clampIndex(preferredIndex, slides.length);
         setCurrentSlideIndex(nextIndex);
-        setPreviewSlideIndex(nextIndex);
       } else {
         setCurrentSlideIndex((prev) => clampIndex(prev, slides.length));
-        setPreviewSlideIndex((prev) => clampIndex(prev, slides.length));
       }
     } catch (err) {
       const message =
@@ -867,10 +859,10 @@ const Edit: React.FC = () => {
   };
 
   useEffect(() => {
-  const slideFromQuery = Number(searchParams.get('slide') || 0);
-  const safeIndex = Number.isNaN(slideFromQuery) ? 0 : Math.max(0, slideFromQuery);
-  void loadPresentation(safeIndex);
-}, [presentationId, searchParams]);
+    const slideFromQuery = Number(searchParams.get('slide') || 0);
+    const safeIndex = Number.isNaN(slideFromQuery) ? 0 : Math.max(0, slideFromQuery);
+    void loadPresentation(safeIndex);
+  }, [presentationId, searchParams]);
 
   const handleDeletePresentation = async () => {
     try {
@@ -926,9 +918,9 @@ const Edit: React.FC = () => {
       const updatedPresentations = presentations.map((item) =>
         String(item.id) === String(presentationId)
           ? {
-              ...item,
-              name: values.title,
-            }
+            ...item,
+            name: values.title,
+          }
           : item
       );
 
@@ -973,18 +965,18 @@ const Edit: React.FC = () => {
 
   const handleImageBeforeUpload = async (file: File) => {
     try {
-        const base64 = await fileToBase64(file);
-        setImageSource(base64);
+      const base64 = await fileToBase64(file);
+      setImageSource(base64);
     } catch {
-        showError('Failed to read image file');
+      showError('Failed to read image file');
     }
     return false;
   };
 
   const handleLogout = () => {
-  localStorage.removeItem('token');
-  navigate('/');
-};
+    localStorage.removeItem('token');
+    navigate('/');
+  };
 
   const openThumbnailModal = () => {
     setNewThumbnail(presentation?.thumbnail || '');
@@ -1006,9 +998,9 @@ const Edit: React.FC = () => {
       const updatedPresentations = presentations.map((item) =>
         String(item.id) === String(presentationId)
           ? {
-              ...item,
-              thumbnail: newThumbnail,
-            }
+            ...item,
+            thumbnail: newThumbnail,
+          }
           : item
       );
 
@@ -1147,312 +1139,312 @@ const Edit: React.FC = () => {
   };
 
   const handleReorderSlides = async (fromIndex: number, toIndex: number) => {
-  if (!presentation || !token) return;
-  if (fromIndex === toIndex) return;
+    if (!presentation || !token) return;
+    if (fromIndex === toIndex) return;
 
-  try {
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
+    try {
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-    let nextCurrentSlideIndex = currentSlideIndex;
+      let nextCurrentSlideIndex = currentSlideIndex;
 
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) {
-        return item;
-      }
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
 
-      const existingSlides = normaliseSlides(item.slides);
-      const reorderedSlides = [...existingSlides];
-      const [movedSlide] = reorderedSlides.splice(fromIndex, 1);
-      reorderedSlides.splice(toIndex, 0, movedSlide);
+        const existingSlides = normaliseSlides(item.slides);
+        const reorderedSlides = [...existingSlides];
+        const [movedSlide] = reorderedSlides.splice(fromIndex, 1);
+        reorderedSlides.splice(toIndex, 0, movedSlide);
 
-      if (currentSlideIndex === fromIndex) {
-        nextCurrentSlideIndex = toIndex;
-      } else if (fromIndex < currentSlideIndex && toIndex >= currentSlideIndex) {
-        nextCurrentSlideIndex = currentSlideIndex - 1;
-      } else if (fromIndex > currentSlideIndex && toIndex <= currentSlideIndex) {
-        nextCurrentSlideIndex = currentSlideIndex + 1;
-      }
+        if (currentSlideIndex === fromIndex) {
+          nextCurrentSlideIndex = toIndex;
+        } else if (fromIndex < currentSlideIndex && toIndex >= currentSlideIndex) {
+          nextCurrentSlideIndex = currentSlideIndex - 1;
+        } else if (fromIndex > currentSlideIndex && toIndex <= currentSlideIndex) {
+          nextCurrentSlideIndex = currentSlideIndex + 1;
+        }
 
-      return {
-        ...item,
-        slides: reorderedSlides,
-      };
-    });
+        return {
+          ...item,
+          slides: reorderedSlides,
+        };
+      });
 
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
         },
-      },
-      token
-    );
+        token
+      );
 
-    setDraggingSlideIndex(null);
-    setDragOverSlideIndex(null);
-    await loadPresentation(nextCurrentSlideIndex);
-  } catch (err) {
-    const message =
+      setDraggingSlideIndex(null);
+      setDragOverSlideIndex(null);
+      await loadPresentation(nextCurrentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to reorder slides';
-    showError(message);
-  }
+      showError(message);
+    }
   };
 
   const openDeleteTextConfirm = (elementId: string) => {
-  setPendingDeleteTextId(elementId);
-  setDeleteTextModalOpen(true);
+    setPendingDeleteTextId(elementId);
+    setDeleteTextModalOpen(true);
   };
 
   const handleDeleteText = async () => {
     if (!presentation || !token || !pendingDeleteTextId) return;
 
     try {
-        const data = await get<StoreResponse>('/store', token);
-        const presentations = data.store?.presentations || [];
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-        const updatedPresentations = presentations.map((item) => {
+      const updatedPresentations = presentations.map((item) => {
         if (String(item.id) !== String(presentationId)) {
-            return item;
+          return item;
         }
 
         const existingSlides = normaliseSlides(item.slides);
         const updatedSlides = existingSlides.map((slide, index) => {
-            if (index !== currentSlideIndex) return slide;
-            return {
+          if (index !== currentSlideIndex) return slide;
+          return {
             ...slide,
             elements: slide.elements.filter(
-                (element) => element.id !== pendingDeleteTextId
+              (element) => element.id !== pendingDeleteTextId
             ),
-            };
+          };
         });
 
         return {
-            ...item,
-            slides: updatedSlides,
+          ...item,
+          slides: updatedSlides,
         };
-        });
+      });
 
-        await put(
+      await put(
         '/store',
         {
-            store: {
+          store: {
             presentations: updatedPresentations,
-            },
+          },
         },
         token
-        );
+      );
 
-        setDeleteTextModalOpen(false);
-        setPendingDeleteTextId(null);
-        await loadPresentation(currentSlideIndex);
+      setDeleteTextModalOpen(false);
+      setPendingDeleteTextId(null);
+      await loadPresentation(currentSlideIndex);
     } catch (err) {
-        const message =
+      const message =
         err instanceof Error ? err.message : 'Failed to delete text element';
-        showError(message);
+      showError(message);
     }
   };
 
   const openAddImageModal = () => {
-  setEditingImageId(null);
-  setImageSource('');
-  imageForm.setFieldsValue({
-    url: '',
-    alt: '',
-  });
-  setImageModalOpen(true);
+    setEditingImageId(null);
+    setImageSource('');
+    imageForm.setFieldsValue({
+      url: '',
+      alt: '',
+    });
+    setImageModalOpen(true);
   };
 
   const openEditImageModal = (element: ImageElement) => {
-  setEditingImageId(element.id);
-  setImageSource(element.src);
-  imageForm.setFieldsValue({
-    url: element.src.startsWith('data:') ? '' : element.src,
-    alt: element.alt,
-  });
-  setImageModalOpen(true);
+    setEditingImageId(element.id);
+    setImageSource(element.src);
+    imageForm.setFieldsValue({
+      url: element.src.startsWith('data:') ? '' : element.src,
+      alt: element.alt,
+    });
+    setImageModalOpen(true);
   };
 
   const openDeleteImageConfirm = (elementId: string) => {
-  setPendingDeleteImageId(elementId);
-  setDeleteImageModalOpen(true);
+    setPendingDeleteImageId(elementId);
+    setDeleteImageModalOpen(true);
   };
 
   const handleDeleteImage = async () => {
-  if (!presentation || !token || !pendingDeleteImageId) return;
+    if (!presentation || !token || !pendingDeleteImageId) return;
 
-  try {
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
+    try {
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) {
-        return item;
-      }
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
 
-      const existingSlides = normaliseSlides(item.slides);
-      const updatedSlides = existingSlides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+          return {
+            ...slide,
+            elements: slide.elements.filter(
+              (element) => element.id !== pendingDeleteImageId
+            ),
+          };
+        });
+
         return {
-          ...slide,
-          elements: slide.elements.filter(
-            (element) => element.id !== pendingDeleteImageId
-          ),
+          ...item,
+          slides: updatedSlides,
         };
       });
 
-      return {
-        ...item,
-        slides: updatedSlides,
-      };
-    });
-
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
         },
-      },
-      token
-    );
+        token
+      );
 
-    setDeleteImageModalOpen(false);
-    setPendingDeleteImageId(null);
-    await loadPresentation(currentSlideIndex);
-  } catch (err) {
-    const message =
+      setDeleteImageModalOpen(false);
+      setPendingDeleteImageId(null);
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to delete image element';
-    showError(message);
-  }
+      showError(message);
+    }
   };
 
   const handleSaveImage = async (values: ImageFormValues) => {
-  if (!presentation) return;
+    if (!presentation) return;
 
-  const finalSrc = (imageSource || values.url || '').trim();
+    const finalSrc = (imageSource || values.url || '').trim();
 
-  if (!finalSrc) {
-    showError('Please provide an image URL or upload an image file.');
-    return;
-  }
-
-  if (!values.alt.trim()) {
-    showError('Please provide alt text for the image.');
-    return;
-  }
-
-  try {
-    if (!token) {
-      navigate('/login');
+    if (!finalSrc) {
+      showError('Please provide an image URL or upload an image file.');
       return;
     }
 
-    setSavingImage(true);
+    if (!values.alt.trim()) {
+      showError('Please provide alt text for the image.');
+      return;
+    }
 
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
-
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) {
-        return item;
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
       }
 
-      const existingSlides = normaliseSlides(item.slides);
+      setSavingImage(true);
 
-      const updatedSlides = existingSlides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-        if (editingImageId) {
-          return {
-            ...slide,
-            elements: slide.elements.map((element) =>
-              element.type === 'image' && element.id === editingImageId
-                ? {
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+
+          if (editingImageId) {
+            return {
+              ...slide,
+              elements: slide.elements.map((element) =>
+                element.type === 'image' && element.id === editingImageId
+                  ? {
                     ...element,
                     src: finalSrc,
                     alt: values.alt.trim(),
                   }
-                : element
-            ),
-          };
-        }
+                  : element
+              ),
+            };
+          }
 
-        const nextLayer =
+          const nextLayer =
           slide.elements.length > 0
             ? Math.max(...slide.elements.map((element) => element.layer)) + 1
             : 1;
 
-        const newElement: ImageElement = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          type: 'image',
-          x: 0,
-          y: 0,
-          width: 30,
-          height: 20,
-          src: finalSrc,
-          alt: values.alt.trim(),
-          layer: nextLayer,
-        };
+          const newElement: ImageElement = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            type: 'image',
+            x: 0,
+            y: 0,
+            width: 30,
+            height: 20,
+            src: finalSrc,
+            alt: values.alt.trim(),
+            layer: nextLayer,
+          };
+
+          return {
+            ...slide,
+            elements: [...slide.elements, newElement],
+          };
+        });
 
         return {
-          ...slide,
-          elements: [...slide.elements, newElement],
+          ...item,
+          slides: updatedSlides,
         };
       });
 
-      return {
-        ...item,
-        slides: updatedSlides,
-      };
-    });
-
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
         },
-      },
-      token
-    );
+        token
+      );
 
-    setImageModalOpen(false);
-    setEditingImageId(null);
-    setImageSource('');
-    imageForm.resetFields();
-    await loadPresentation(currentSlideIndex);
-  } catch (err) {
-    const message =
+      setImageModalOpen(false);
+      setEditingImageId(null);
+      setImageSource('');
+      imageForm.resetFields();
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to save image element';
-    showError(message);
-  } finally {
-    setSavingImage(false);
-  }
+      showError(message);
+    } finally {
+      setSavingImage(false);
+    }
   };
 
   const openAddTextModal = () => {
     setEditingTextId(null);
     textForm.setFieldsValue({
-        text: '',
-        fontSize: 1,
-        color: '#111111',
-        fontFamily: 'Arial, sans-serif',
+      text: '',
+      fontSize: 1,
+      color: '#111111',
+      fontFamily: 'Arial, sans-serif',
     });
     setTextModalOpen(true);
-    };
+  };
 
   const openEditTextModal = (element: TextElement) => {
     setEditingTextId(element.id);
     textForm.setFieldsValue({
-        text: element.text,
-        fontSize: element.fontSize,
-        color: element.color,
-        fontFamily: element.fontFamily,
+      text: element.text,
+      fontSize: element.fontSize,
+      color: element.color,
+      fontFamily: element.fontFamily,
     });
     setTextModalOpen(true);
-    };
+  };
 
   const handleSaveText = async (values: TextFormValues) => {
     if (!presentation) return;
@@ -1491,12 +1483,12 @@ const Edit: React.FC = () => {
               elements: slide.elements.map((element) =>
                 element.id === editingTextId
                   ? {
-                      ...element,
-                      text: values.text,
-                      fontSize: Number(values.fontSize),
-                      color: colour,
-                      fontFamily: values.fontFamily
-                    }
+                    ...element,
+                    text: values.text,
+                    fontSize: Number(values.fontSize),
+                    color: colour,
+                    fontFamily: values.fontFamily
+                  }
                   : element
               ),
             };
@@ -1556,399 +1548,399 @@ const Edit: React.FC = () => {
   };
 
   const openAddVideoModal = () => {
-  setEditingVideoId(null);
-  videoForm.setFieldsValue({
-    url: '',
-    autoplay: false,
-  });
-  setVideoModalOpen(true);
+    setEditingVideoId(null);
+    videoForm.setFieldsValue({
+      url: '',
+      autoplay: false,
+    });
+    setVideoModalOpen(true);
   };
 
   const openEditVideoModal = (element: VideoElement) => {
-  setEditingVideoId(element.id);
-  videoForm.setFieldsValue({
-    url: element.url,
-    autoplay: element.autoplay,
-  });
-  setVideoModalOpen(true);
+    setEditingVideoId(element.id);
+    videoForm.setFieldsValue({
+      url: element.url,
+      autoplay: element.autoplay,
+    });
+    setVideoModalOpen(true);
   };
 
   const openDeleteVideoConfirm = (elementId: string) => {
-  setPendingDeleteVideoId(elementId);
-  setDeleteVideoModalOpen(true);
+    setPendingDeleteVideoId(elementId);
+    setDeleteVideoModalOpen(true);
   };
 
   const handleDeleteVideo = async () => {
-  if (!presentation || !token || !pendingDeleteVideoId) return;
+    if (!presentation || !token || !pendingDeleteVideoId) return;
 
-  try {
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
+    try {
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) {
-        return item;
-      }
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
 
-      const existingSlides = normaliseSlides(item.slides);
-      const updatedSlides = existingSlides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+          return {
+            ...slide,
+            elements: slide.elements.filter(
+              (element) => element.id !== pendingDeleteVideoId
+            ),
+          };
+        });
+
         return {
-          ...slide,
-          elements: slide.elements.filter(
-            (element) => element.id !== pendingDeleteVideoId
-          ),
+          ...item,
+          slides: updatedSlides,
         };
       });
 
-      return {
-        ...item,
-        slides: updatedSlides,
-      };
-    });
-
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
         },
-      },
-      token
-    );
+        token
+      );
 
-    setDeleteVideoModalOpen(false);
-    setPendingDeleteVideoId(null);
-    await loadPresentation(currentSlideIndex);
-  } catch (err) {
-    const message =
+      setDeleteVideoModalOpen(false);
+      setPendingDeleteVideoId(null);
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to delete video element';
-    showError(message);
-  }
+      showError(message);
+    }
   };
 
   const handleSaveVideo = async (values: VideoFormValues) => {
-  if (!presentation) return;
+    if (!presentation) return;
 
-  const finalUrl = values.url.trim();
+    const finalUrl = values.url.trim();
 
-  if (!finalUrl) {
-    showError('Please provide a YouTube embed URL.');
-    return;
-  }
-
-  if (!finalUrl.includes('youtube.com/embed/')) {
-    showError('Please enter a valid YouTube embed URL.');
-    return;
-  }
-
-  try {
-    if (!token) {
-      navigate('/login');
+    if (!finalUrl) {
+      showError('Please provide a YouTube embed URL.');
       return;
     }
 
-    setSavingVideo(true);
+    if (!finalUrl.includes('youtube.com/embed/')) {
+      showError('Please enter a valid YouTube embed URL.');
+      return;
+    }
 
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
-
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) {
-        return item;
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
       }
 
-      const existingSlides = normaliseSlides(item.slides);
+      setSavingVideo(true);
 
-      const updatedSlides = existingSlides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-        if (editingVideoId) {
-          return {
-            ...slide,
-            elements: slide.elements.map((element) =>
-              element.type === 'video' && element.id === editingVideoId
-                ? {
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+
+          if (editingVideoId) {
+            return {
+              ...slide,
+              elements: slide.elements.map((element) =>
+                element.type === 'video' && element.id === editingVideoId
+                  ? {
                     ...element,
                     url: finalUrl,
                     autoplay: values.autoplay,
                   }
-                : element
-            ),
-          };
-        }
+                  : element
+              ),
+            };
+          }
 
-        const nextLayer =
+          const nextLayer =
           slide.elements.length > 0
             ? Math.max(...slide.elements.map((element) => element.layer)) + 1
             : 1;
 
-        const newElement: VideoElement = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          type: 'video',
-          x: 0,
-          y: 0,
-          width: 30,
-          height: 20,
-          url: finalUrl,
-          autoplay: values.autoplay,
-          layer: nextLayer,
-        };
+          const newElement: VideoElement = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            type: 'video',
+            x: 0,
+            y: 0,
+            width: 30,
+            height: 20,
+            url: finalUrl,
+            autoplay: values.autoplay,
+            layer: nextLayer,
+          };
+
+          return {
+            ...slide,
+            elements: [...slide.elements, newElement],
+          };
+        });
 
         return {
-          ...slide,
-          elements: [...slide.elements, newElement],
+          ...item,
+          slides: updatedSlides,
         };
       });
 
-      return {
-        ...item,
-        slides: updatedSlides,
-      };
-    });
-
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
         },
-      },
-      token
-    );
+        token
+      );
 
-    setVideoModalOpen(false);
-    setEditingVideoId(null);
-    videoForm.resetFields();
-    await loadPresentation(currentSlideIndex);
-  } catch (err) {
-    const message =
+      setVideoModalOpen(false);
+      setEditingVideoId(null);
+      videoForm.resetFields();
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to save video element';
-    showError(message);
-  } finally {
-    setSavingVideo(false);
-  }
+      showError(message);
+    } finally {
+      setSavingVideo(false);
+    }
   };
   
   const openAddCodeModal = () => {
-  setEditingCodeId(null);
-  codeForm.setFieldsValue({
-    code: '',
-    fontSize: 1,
-  });
-  setCodeModalOpen(true);
+    setEditingCodeId(null);
+    codeForm.setFieldsValue({
+      code: '',
+      fontSize: 1,
+    });
+    setCodeModalOpen(true);
   };
 
   const openEditCodeModal = (element: CodeElement) => {
-  setEditingCodeId(element.id);
-  codeForm.setFieldsValue({
-    code: element.code,
-    fontSize: element.fontSize,
-  });
-  setCodeModalOpen(true);
+    setEditingCodeId(element.id);
+    codeForm.setFieldsValue({
+      code: element.code,
+      fontSize: element.fontSize,
+    });
+    setCodeModalOpen(true);
   };
 
   const openDeleteCodeConfirm = (elementId: string) => {
-  setPendingDeleteCodeId(elementId);
-  setDeleteCodeModalOpen(true);
+    setPendingDeleteCodeId(elementId);
+    setDeleteCodeModalOpen(true);
   };
 
   const handleDeleteCode = async () => {
     if (!presentation || !token || !pendingDeleteCodeId) return;
 
     try {
-        const data = await get<StoreResponse>('/store', token);
-        const presentations = data.store?.presentations || [];
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-        const updatedPresentations = presentations.map((item) => {
+      const updatedPresentations = presentations.map((item) => {
         if (String(item.id) !== String(presentationId)) {
-            return item;
+          return item;
         }
 
         const existingSlides = normaliseSlides(item.slides);
         const updatedSlides = existingSlides.map((slide, index) => {
-            if (index !== currentSlideIndex) return slide;
-            return {
+          if (index !== currentSlideIndex) return slide;
+          return {
             ...slide,
             elements: slide.elements.filter(
-                (element) => element.id !== pendingDeleteCodeId
+              (element) => element.id !== pendingDeleteCodeId
             ),
-            };
+          };
         });
 
         return {
-            ...item,
-            slides: updatedSlides,
+          ...item,
+          slides: updatedSlides,
         };
-        });
+      });
 
-        await put(
+      await put(
         '/store',
         {
-            store: {
+          store: {
             presentations: updatedPresentations,
-            },
+          },
         },
         token
-        );
+      );
 
-        setDeleteCodeModalOpen(false);
-        setPendingDeleteCodeId(null);
-        await loadPresentation(currentSlideIndex);
+      setDeleteCodeModalOpen(false);
+      setPendingDeleteCodeId(null);
+      await loadPresentation(currentSlideIndex);
     } catch (err) {
-        const message =
+      const message =
         err instanceof Error ? err.message : 'Failed to delete code element';
-        showError(message);
+      showError(message);
     }
   };
 
   const handleSaveCode = async (values: CodeFormValues) => {
-  if (!presentation) return;
+    if (!presentation) return;
 
-  const finalCode = values.code;
+    const finalCode = values.code;
 
-  if (!finalCode.trim()) {
-    showError('Please enter some code.');
-    return;
-  }
-
-  try {
-    if (!token) {
-      navigate('/login');
+    if (!finalCode.trim()) {
+      showError('Please enter some code.');
       return;
     }
 
-    setSavingCode(true);
-
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
-
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) {
-        return item;
+    try {
+      if (!token) {
+        navigate('/login');
+        return;
       }
 
-      const existingSlides = normaliseSlides(item.slides);
+      setSavingCode(true);
 
-      const updatedSlides = existingSlides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-        if (editingCodeId) {
-          return {
-            ...slide,
-            elements: slide.elements.map((element) =>
-              element.type === 'code' && element.id === editingCodeId
-                ? {
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        const existingSlides = normaliseSlides(item.slides);
+
+        const updatedSlides = existingSlides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+
+          if (editingCodeId) {
+            return {
+              ...slide,
+              elements: slide.elements.map((element) =>
+                element.type === 'code' && element.id === editingCodeId
+                  ? {
                     ...element,
                     code: finalCode,
                     fontSize: Number(values.fontSize),
                     language: detectCodeLanguage(finalCode),
                   }
-                : element
-            ),
-          };
-        }
+                  : element
+              ),
+            };
+          }
 
-        const nextLayer =
+          const nextLayer =
           slide.elements.length > 0
             ? Math.max(...slide.elements.map((element) => element.layer)) + 1
             : 1;
 
-        const newElement: CodeElement = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          type: 'code',
-          x: 0,
-          y: 0,
-          width: 30,
-          height: 20,
-          code: finalCode,
-          fontSize: Number(values.fontSize),
-          language: detectCodeLanguage(finalCode),
-          layer: nextLayer,
-        };
+          const newElement: CodeElement = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            type: 'code',
+            x: 0,
+            y: 0,
+            width: 30,
+            height: 20,
+            code: finalCode,
+            fontSize: Number(values.fontSize),
+            language: detectCodeLanguage(finalCode),
+            layer: nextLayer,
+          };
+
+          return {
+            ...slide,
+            elements: [...slide.elements, newElement],
+          };
+        });
 
         return {
-          ...slide,
-          elements: [...slide.elements, newElement],
+          ...item,
+          slides: updatedSlides,
         };
       });
 
-      return {
-        ...item,
-        slides: updatedSlides,
-      };
-    });
-
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
         },
-      },
-      token
-    );
+        token
+      );
 
-    setCodeModalOpen(false);
-    setEditingCodeId(null);
-    codeForm.resetFields();
-    await loadPresentation(currentSlideIndex);
-  } catch (err) {
-    const message =
+      setCodeModalOpen(false);
+      setEditingCodeId(null);
+      codeForm.resetFields();
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to save code element';
-    showError(message);
-  } finally {
-    setSavingCode(false);
-  }
+      showError(message);
+    } finally {
+      setSavingCode(false);
+    }
   };
 
   const handleElementDragMouseDown = (
-  event: React.MouseEvent<HTMLDivElement>,
-  element: SlideElement
-) => {
-  if (event.button !== 0) return;
+    event: React.MouseEvent<HTMLDivElement>,
+    element: SlideElement
+  ) => {
+    if (event.button !== 0) return;
 
-  const target = event.target as HTMLElement;
-  if (target.classList.contains(styles.moveHandle)) {
-    return;
-  }
+    const target = event.target as HTMLElement;
+    if (target.classList.contains(styles.moveHandle)) {
+      return;
+    }
 
-  event.preventDefault();
-  event.stopPropagation();
+    event.preventDefault();
+    event.stopPropagation();
 
-  setSelectedElementId(element.id);
+    setSelectedElementId(element.id);
 
-  setDraggingMove({
-    elementId: element.id,
-    startMouseX: event.clientX,
-    startMouseY: event.clientY,
-    startX: element.x,
-    startY: element.y,
-  });
+    setDraggingMove({
+      elementId: element.id,
+      startMouseX: event.clientX,
+      startMouseY: event.clientY,
+      startX: element.x,
+      startY: element.y,
+    });
   };
 
   const handleResizeHandleMouseDown = (
-  event: React.MouseEvent<HTMLDivElement>,
-  element: SlideElement,
-  corner: ResizeCorner
-) => {
-  if (event.button !== 0) return;
+    event: React.MouseEvent<HTMLDivElement>,
+    element: SlideElement,
+    corner: ResizeCorner
+  ) => {
+    if (event.button !== 0) return;
 
-  event.preventDefault();
-  event.stopPropagation();
+    event.preventDefault();
+    event.stopPropagation();
 
-  setSelectedElementId(element.id);
+    setSelectedElementId(element.id);
 
-  setDraggingResize({
-    elementId: element.id,
-    corner,
-    startMouseX: event.clientX,
-    startMouseY: event.clientY,
-    startX: element.x,
-    startY: element.y,
-    startWidth: element.width,
-    startHeight: element.height,
-  });
+    setDraggingResize({
+      elementId: element.id,
+      corner,
+      startMouseX: event.clientX,
+      startMouseY: event.clientY,
+      startX: element.x,
+      startY: element.y,
+      startWidth: element.width,
+      startHeight: element.height,
+    });
   };
 
   const goToPreviousSlide = () => {
@@ -1963,129 +1955,129 @@ const Edit: React.FC = () => {
 
 
   const openPreview = () => {
-  window.open(
-    `/presentation/${presentationId}?slide=${currentSlideIndex}`,
-    '_blank',
-    'noopener,noreferrer'
-  );
-};
+    window.open(
+      `/presentation/${presentationId}?slide=${currentSlideIndex}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
 
   const openBackgroundModal = () => {
-  if (!presentation) return;
+    if (!presentation) return;
 
-  const slides = normaliseSlides(presentation.slides);
-  const currentSlide = slides[currentSlideIndex];
-  const currentBg = currentSlide.background;
-  const defaultBg = presentation.defaultBackground || DEFAULT_BACKGROUND;
+    const slides = normaliseSlides(presentation.slides);
+    const currentSlide = slides[currentSlideIndex];
+    const currentBg = currentSlide.background;
+    const defaultBg = presentation.defaultBackground || DEFAULT_BACKGROUND;
 
-  backgroundForm.setFieldsValue({
-    currentMode: currentBg ? 'custom' : 'default',
-    currentType: currentBg?.type || 'solid',
-    currentSolidColor: currentBg?.solidColor || '#ffffff',
-    currentGradientFrom: currentBg?.gradientFrom || '#ffffff',
-    currentGradientTo: currentBg?.gradientTo || '#e5e7eb',
-    currentGradientDirection: currentBg?.gradientDirection || 'to bottom',
-    currentImageUrl: currentBg?.imageUrl || '',
+    backgroundForm.setFieldsValue({
+      currentMode: currentBg ? 'custom' : 'default',
+      currentType: currentBg?.type || 'solid',
+      currentSolidColor: currentBg?.solidColor || '#ffffff',
+      currentGradientFrom: currentBg?.gradientFrom || '#ffffff',
+      currentGradientTo: currentBg?.gradientTo || '#e5e7eb',
+      currentGradientDirection: currentBg?.gradientDirection || 'to bottom',
+      currentImageUrl: currentBg?.imageUrl || '',
 
-    defaultType: defaultBg.type || 'solid',
-    defaultSolidColor: defaultBg.solidColor || '#ffffff',
-    defaultGradientFrom: defaultBg.gradientFrom || '#ffffff',
-    defaultGradientTo: defaultBg.gradientTo || '#e5e7eb',
-    defaultGradientDirection: defaultBg.gradientDirection || 'to bottom',
-    defaultImageUrl: defaultBg.imageUrl || '',
-  });
+      defaultType: defaultBg.type || 'solid',
+      defaultSolidColor: defaultBg.solidColor || '#ffffff',
+      defaultGradientFrom: defaultBg.gradientFrom || '#ffffff',
+      defaultGradientTo: defaultBg.gradientTo || '#e5e7eb',
+      defaultGradientDirection: defaultBg.gradientDirection || 'to bottom',
+      defaultImageUrl: defaultBg.imageUrl || '',
+    });
 
-  setBackgroundImageSource(currentBg?.imageUrl || '');
-  setDefaultBackgroundImageSource(defaultBg.imageUrl || '');
-  setBackgroundModalOpen(true);
+    setBackgroundImageSource(currentBg?.imageUrl || '');
+    setDefaultBackgroundImageSource(defaultBg.imageUrl || '');
+    setBackgroundModalOpen(true);
   };
 
   const buildBackgroundConfig = (
-  prefix: 'current' | 'default',
-  values: BackgroundFormValues,
-  uploadedImage?: string
-): BackgroundConfig => {
-  const type = values[`${prefix}Type` as const] as BackgroundType;
+    prefix: 'current' | 'default',
+    values: BackgroundFormValues,
+    uploadedImage?: string
+  ): BackgroundConfig => {
+    const type = values[`${prefix}Type` as const] as BackgroundType;
 
-  if (type === 'solid') {
-    return {
-      type,
-      solidColor: values[`${prefix}SolidColor` as const] || '#ffffff',
-    };
-  }
+    if (type === 'solid') {
+      return {
+        type,
+        solidColor: values[`${prefix}SolidColor` as const] || '#ffffff',
+      };
+    }
 
-  if (type === 'gradient') {
-    return {
-      type,
-      gradientFrom: values[`${prefix}GradientFrom` as const] || '#ffffff',
-      gradientTo: values[`${prefix}GradientTo` as const] || '#e5e7eb',
-      gradientDirection:
+    if (type === 'gradient') {
+      return {
+        type,
+        gradientFrom: values[`${prefix}GradientFrom` as const] || '#ffffff',
+        gradientTo: values[`${prefix}GradientTo` as const] || '#e5e7eb',
+        gradientDirection:
         values[`${prefix}GradientDirection` as const] || 'to bottom',
-    };
-  }
+      };
+    }
 
-  return {
-    type,
-    imageUrl: uploadedImage || values[`${prefix}ImageUrl` as const] || '',
-  };
+    return {
+      type,
+      imageUrl: uploadedImage || values[`${prefix}ImageUrl` as const] || '',
+    };
   };
 
   const handleSaveBackground = async (values: BackgroundFormValues) => {
-  if (!presentation || !token) return;
+    if (!presentation || !token) return;
 
-  try {
-    setSavingBackground(true);
+    try {
+      setSavingBackground(true);
 
-    const defaultBackground = buildBackgroundConfig(
-      'default',
-      values,
-      defaultBackgroundImageSource
-    );
+      const defaultBackground = buildBackgroundConfig(
+        'default',
+        values,
+        defaultBackgroundImageSource
+      );
 
-    const currentBackground =
+      const currentBackground =
       values.currentMode === 'custom'
         ? buildBackgroundConfig('current', values, backgroundImageSource)
         : null;
 
-    const data = await get<StoreResponse>('/store', token);
-    const presentations = data.store?.presentations || [];
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
 
-    const updatedPresentations = presentations.map((item) => {
-      if (String(item.id) !== String(presentationId)) return item;
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) return item;
 
-      const existingSlides = normaliseSlides(item.slides);
-      const updatedSlides = existingSlides.map((slide, index) =>
-        index === currentSlideIndex
-          ? { ...slide, background: currentBackground }
-          : slide
+        const existingSlides = normaliseSlides(item.slides);
+        const updatedSlides = existingSlides.map((slide, index) =>
+          index === currentSlideIndex
+            ? { ...slide, background: currentBackground }
+            : slide
+        );
+
+        return {
+          ...item,
+          defaultBackground,
+          slides: updatedSlides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
       );
 
-      return {
-        ...item,
-        defaultBackground,
-        slides: updatedSlides,
-      };
-    });
-
-    await put(
-      '/store',
-      {
-        store: {
-          presentations: updatedPresentations,
-        },
-      },
-      token
-    );
-
-    setBackgroundModalOpen(false);
-    await loadPresentation(currentSlideIndex);
-  } catch (err) {
-    const message =
+      setBackgroundModalOpen(false);
+      await loadPresentation(currentSlideIndex);
+    } catch (err) {
+      const message =
       err instanceof Error ? err.message : 'Failed to save background';
-    showError(message);
-  } finally {
-    setSavingBackground(false);
-  }
+      showError(message);
+    } finally {
+      setSavingBackground(false);
+    }
   };
 
   
@@ -2117,248 +2109,249 @@ const Edit: React.FC = () => {
   }, [presentation, currentSlideIndex]);
 
   useEffect(() => {
-  if (!draggingMove || !presentation) return;
+    if (!draggingMove || !presentation) return;
 
-  const handleMouseMove = (event: MouseEvent) => {
-    if (!slideRef.current) return;
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!slideRef.current) return;
 
-    const rect = slideRef.current.getBoundingClientRect();
-    const currentSlide = presentation.slides[currentSlideIndex];
-    const target = currentSlide.elements.find((el) => el.id === draggingMove.elementId);
-    if (!target) return;
+      const rect = slideRef.current.getBoundingClientRect();
+      const currentSlide = presentation.slides[currentSlideIndex];
+      const target = currentSlide.elements.find((el) => el.id === draggingMove.elementId);
+      if (!target) return;
 
-    const deltaXPercent =
+      const deltaXPercent =
       ((event.clientX - draggingMove.startMouseX) / rect.width) * 100;
-    const deltaYPercent =
+      const deltaYPercent =
       ((event.clientY - draggingMove.startMouseY) / rect.height) * 100;
 
-    const nextX = Math.min(
-      Math.max(0, draggingMove.startX + deltaXPercent),
-      100 - target.width
-    );
+      const nextX = Math.min(
+        Math.max(0, draggingMove.startX + deltaXPercent),
+        100 - target.width
+      );
 
-    const nextY = Math.min(
-      Math.max(0, draggingMove.startY + deltaYPercent),
-      100 - target.height
-    );
+      const nextY = Math.min(
+        Math.max(0, draggingMove.startY + deltaYPercent),
+        100 - target.height
+      );
 
-    setPresentation((prev) => {
-      if (!prev) return prev;
+      setPresentation((prev) => {
+        if (!prev) return prev;
 
-      const updatedSlides = prev.slides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+        const updatedSlides = prev.slides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
+
+          return {
+            ...slide,
+            elements: slide.elements.map((el) =>
+              el.id === draggingMove.elementId
+                ? { ...el, x: nextX, y: nextY }
+                : el
+            ),
+          };
+        });
 
         return {
-          ...slide,
-          elements: slide.elements.map((el) =>
-            el.id === draggingMove.elementId
-              ? { ...el, x: nextX, y: nextY }
-              : el
-          ),
+          ...prev,
+          slides: updatedSlides,
         };
       });
+    };
 
-      return {
-        ...prev,
-        slides: updatedSlides,
-      };
-    });
-  };
+    const handleMouseUp = async () => {
+      setDraggingMove(null);
+    };
 
-  const handleMouseUp = async () => {
-    setDraggingMove(null);
-  };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
 
-  window.addEventListener('mousemove', handleMouseMove);
-  window.addEventListener('mouseup', handleMouseUp);
-
-  return () => {
-    window.removeEventListener('mousemove', handleMouseMove);
-    window.removeEventListener('mouseup', handleMouseUp);
-  };
-}, [draggingMove, presentation, currentSlideIndex]);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [draggingMove, presentation, currentSlideIndex]);
   
   useEffect(() => {
-  if (draggingMove !== null) return;
-  if (!presentation || !token) return;
+    if (draggingMove !== null) return;
+    if (!presentation || !token) return;
 
-  const saveMovedElements = async () => {
-    try {
-      const data = await get<StoreResponse>('/store', token);
-      const presentations = data.store?.presentations || [];
+    const saveMovedElements = async () => {
+      try {
+        const data = await get<StoreResponse>('/store', token);
+        const presentations = data.store?.presentations || [];
 
-      const updatedPresentations = presentations.map((item) =>
-        String(item.id) === String(presentationId)
-          ? {
+        const updatedPresentations = presentations.map((item) =>
+          String(item.id) === String(presentationId)
+            ? {
               ...item,
               slides: presentation.slides,
             }
-          : item
-      );
+            : item
+        );
 
-      await put(
-        '/store',
-        {
-          store: {
-            presentations: updatedPresentations,
+        await put(
+          '/store',
+          {
+            store: {
+              presentations: updatedPresentations,
+            },
           },
-        },
-        token
-      );
-    } catch {
+          token
+        );
+      } catch {
       // 不打断 UI
-    }
-  };
+      }
+    };
 
-  void saveMovedElements();
-}, [draggingMove, presentation, token, presentationId]);
+    void saveMovedElements();
+  }, [draggingMove, presentation, token, presentationId]);
 
   useEffect(() => {
-  if (!draggingResize || !presentation) return;
+    if (!draggingResize || !presentation) return;
 
-  const handleMouseMove = (event: MouseEvent) => {
-    if (!slideRef.current) return;
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!slideRef.current) return;
 
-    const rect = slideRef.current.getBoundingClientRect();
-    const currentSlide = presentation.slides[currentSlideIndex];
-    const target = currentSlide.elements.find((el) => el.id === draggingResize.elementId);
-    if (!target) return;
+      const rect = slideRef.current.getBoundingClientRect();
+      const currentSlide = presentation.slides[currentSlideIndex];
+      const target = currentSlide.elements.find((el) => el.id === draggingResize.elementId);
+      if (!target) return;
 
-    const deltaXPercent =
+      const deltaXPercent =
       ((event.clientX - draggingResize.startMouseX) / rect.width) * 100;
-    const deltaYPercent =
+      const deltaYPercent =
       ((event.clientY - draggingResize.startMouseY) / rect.height) * 100;
 
-    let nextX = draggingResize.startX;
-    let nextY = draggingResize.startY;
-    let nextWidth = draggingResize.startWidth;
-    let nextHeight = draggingResize.startHeight;
+      let nextX = draggingResize.startX;
+      let nextY = draggingResize.startY;
+      let nextWidth = draggingResize.startWidth;
+      let nextHeight = draggingResize.startHeight;
 
-    if (draggingResize.corner === 'bottom-right') {
-      nextWidth = draggingResize.startWidth + deltaXPercent;
-      nextHeight = draggingResize.startHeight + deltaYPercent;
-    }
+      if (draggingResize.corner === 'bottom-right') {
+        nextWidth = draggingResize.startWidth + deltaXPercent;
+        nextHeight = draggingResize.startHeight + deltaYPercent;
+      }
 
-    if (draggingResize.corner === 'bottom-left') {
-      nextX = draggingResize.startX + deltaXPercent;
-      nextWidth = draggingResize.startWidth - deltaXPercent;
-      nextHeight = draggingResize.startHeight + deltaYPercent;
-    }
+      if (draggingResize.corner === 'bottom-left') {
+        nextX = draggingResize.startX + deltaXPercent;
+        nextWidth = draggingResize.startWidth - deltaXPercent;
+        nextHeight = draggingResize.startHeight + deltaYPercent;
+      }
 
-    if (draggingResize.corner === 'top-right') {
-      nextY = draggingResize.startY + deltaYPercent;
-      nextWidth = draggingResize.startWidth + deltaXPercent;
-      nextHeight = draggingResize.startHeight - deltaYPercent;
-    }
+      if (draggingResize.corner === 'top-right') {
+        nextY = draggingResize.startY + deltaYPercent;
+        nextWidth = draggingResize.startWidth + deltaXPercent;
+        nextHeight = draggingResize.startHeight - deltaYPercent;
+      }
 
-    if (draggingResize.corner === 'top-left') {
-      nextX = draggingResize.startX + deltaXPercent;
-      nextY = draggingResize.startY + deltaYPercent;
-      nextWidth = draggingResize.startWidth - deltaXPercent;
-      nextHeight = draggingResize.startHeight - deltaYPercent;
-    }
+      if (draggingResize.corner === 'top-left') {
+        nextX = draggingResize.startX + deltaXPercent;
+        nextY = draggingResize.startY + deltaYPercent;
+        nextWidth = draggingResize.startWidth - deltaXPercent;
+        nextHeight = draggingResize.startHeight - deltaYPercent;
+      }
 
-    nextWidth = Math.max(1, nextWidth);
-    nextHeight = Math.max(1, nextHeight);
+      nextWidth = Math.max(1, nextWidth);
+      nextHeight = Math.max(1, nextHeight);
 
-    if (nextX < 0) {
-      nextWidth += nextX;
-      nextX = 0;
-    }
+      if (nextX < 0) {
+        nextWidth += nextX;
+        nextX = 0;
+      }
 
-    if (nextY < 0) {
-      nextHeight += nextY;
-      nextY = 0;
-    }
+      if (nextY < 0) {
+        nextHeight += nextY;
+        nextY = 0;
+      }
 
-    if (nextX + nextWidth > 100) {
-      nextWidth = 100 - nextX;
-    }
+      if (nextX + nextWidth > 100) {
+        nextWidth = 100 - nextX;
+      }
 
-    if (nextY + nextHeight > 100) {
-      nextHeight = 100 - nextY;
-    }
+      if (nextY + nextHeight > 100) {
+        nextHeight = 100 - nextY;
+      }
 
-    nextWidth = Math.max(1, nextWidth);
-    nextHeight = Math.max(1, nextHeight);
-    nextX = Math.min(nextX, 100 - nextWidth);
-    nextY = Math.min(nextY, 100 - nextHeight);
+      nextWidth = Math.max(1, nextWidth);
+      nextHeight = Math.max(1, nextHeight);
+      nextX = Math.min(nextX, 100 - nextWidth);
+      nextY = Math.min(nextY, 100 - nextHeight);
 
-    setPresentation((prev) => {
-      if (!prev) return prev;
+      setPresentation((prev) => {
+        if (!prev) return prev;
 
-      const updatedSlides = prev.slides.map((slide, index) => {
-        if (index !== currentSlideIndex) return slide;
+        const updatedSlides = prev.slides.map((slide, index) => {
+          if (index !== currentSlideIndex) return slide;
 
-        return {
-          ...slide,
-          elements: slide.elements.map((el) =>
-            el.id === draggingResize.elementId
-              ? {
+          return {
+            ...slide,
+            elements: slide.elements.map((el) =>
+              el.id === draggingResize.elementId
+                ? {
                   ...el,
                   x: nextX,
                   y: nextY,
                   width: nextWidth,
                   height: nextHeight,
                 }
-              : el
-          ),
+                : el
+            ),
+          };
+        });
+
+        return {
+          ...prev,
+          slides: updatedSlides,
         };
       });
+    };
 
-      return {
-        ...prev,
-        slides: updatedSlides,
-      };
-    });
-  };
+    const handleMouseUp = () => {
+      setDraggingResize(null);
+    };
 
-  const handleMouseUp = () => {
-    setDraggingResize(null);
-  };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
 
-  window.addEventListener('mousemove', handleMouseMove);
-  window.addEventListener('mouseup', handleMouseUp);
-
-  return () => {
-    window.removeEventListener('mousemove', handleMouseMove);
-    window.removeEventListener('mouseup', handleMouseUp);
-  };
-}, [draggingResize, presentation, currentSlideIndex]);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [draggingResize, presentation, currentSlideIndex]);
   
   useEffect(() => {
-  if (draggingResize !== null) return;
-  if (!presentation || !token) return;
+    if (draggingResize !== null) return;
+    if (!presentation || !token) return;
 
-  const saveResizedElements = async () => {
-    try {
-      const data = await get<StoreResponse>('/store', token);
-      const presentations = data.store?.presentations || [];
+    const saveResizedElements = async () => {
+      try {
+        const data = await get<StoreResponse>('/store', token);
+        const presentations = data.store?.presentations || [];
 
-      const updatedPresentations = presentations.map((item) =>
-        String(item.id) === String(presentationId)
-          ? {
+        const updatedPresentations = presentations.map((item) =>
+          String(item.id) === String(presentationId)
+            ? {
               ...item,
               slides: presentation.slides,
             }
-          : item
-      );
+            : item
+        );
 
-      await put(
-        '/store',
-        {
-          store: {
-            presentations: updatedPresentations,
+        await put(
+          '/store',
+          {
+            store: {
+              presentations: updatedPresentations,
+            },
           },
-        },
-        token
-      );
-    } catch {
-    }
-  };
+          token
+        );
+      } catch {
+        return;
+      }
+    };
 
-  void saveResizedElements();
-}, [draggingResize, presentation, token, presentationId]);
+    void saveResizedElements();
+  }, [draggingResize, presentation, token, presentationId]);
 
   if (loading) {
     return (
@@ -2374,15 +2367,13 @@ const Edit: React.FC = () => {
 
   const slides = normaliseSlides(presentation.slides);
   const currentSlide = slides[currentSlideIndex];
-  const previewSlide = slides[previewSlideIndex];
   const currentBackground = getResolvedBackground(currentSlide, presentation);
 
   const slideCount = slides.length;
   const currentSlideNumber = currentSlideIndex + 1;
   const isFirstSlide = currentSlideIndex === 0;
   const isLastSlide = currentSlideIndex === slideCount - 1;
-  const isFirstPreviewSlide = previewSlideIndex === 0;
-  const isLastPreviewSlide = previewSlideIndex === slideCount - 1;
+
 
   return (
     <>
@@ -2399,11 +2390,11 @@ const Edit: React.FC = () => {
             </Button>
 
             <Button
-            danger
-            icon={<LogoutOutlined />}
-            className={styles.logoutBtn}
-            onClick={handleLogout}
-          >Logout</Button>
+              danger
+              icon={<LogoutOutlined />}
+              className={styles.logoutBtn}
+              onClick={handleLogout}
+            >Logout</Button>
 
             <Button
               danger
@@ -2507,38 +2498,38 @@ const Edit: React.FC = () => {
                   className={styles.toolbarBtn}
                   onClick={openAddImageModal}
                   block
-                  >
+                >
                   Add Image
                 </Button>
                 <Button
-                    className={styles.toolbarBtn}
-                    onClick={openAddVideoModal}
-                    block
-                    >
+                  className={styles.toolbarBtn}
+                  onClick={openAddVideoModal}
+                  block
+                >
                     Add Video
                 </Button>
                 <Button
-                    className={styles.toolbarBtn}
-                    onClick={openAddCodeModal}
-                    block
-                    >
+                  className={styles.toolbarBtn}
+                  onClick={openAddCodeModal}
+                  block
+                >
                     Add Code
-                    </Button>
+                </Button>
                 <Button
-                    icon={<ToolOutlined />}
-                    className={styles.toolbarBtn}
-                    onClick={openBackgroundModal}
-                    block
-                    >
+                  icon={<ToolOutlined />}
+                  className={styles.toolbarBtn}
+                  onClick={openBackgroundModal}
+                  block
+                >
                     Background
-                    </Button>
+                </Button>
                 <Button
-                    className={styles.toolbarBtn}
-                    onClick={() => setSlidePanelOpen(true)}
-                    block
-                    >
+                  className={styles.toolbarBtn}
+                  onClick={() => setSlidePanelOpen(true)}
+                  block
+                >
                     Slides
-                    </Button>
+                </Button>
                 
               </div>
             </div>
@@ -2548,22 +2539,22 @@ const Edit: React.FC = () => {
                 <div className={styles.sidebarInner}>
                   {slides.map((slide, index) => (
                     <button
-                        key={index}
-                        type="button"
-                        className={`${styles.thumbnailItem} ${
+                      key={index}
+                      type="button"
+                      className={`${styles.thumbnailItem} ${
                         index === currentSlideIndex ? styles.thumbnailItemActive : ''
-                        }`}
-                        onClick={() => setCurrentSlideIndex(index)}
+                      }`}
+                      onClick={() => setCurrentSlideIndex(index)}
                     >
-                        <SlideCanvas
+                      <SlideCanvas
                         slideNumber={index + 1}
                         elements={slide.elements}
                         variant="thumb"
                         background={getResolvedBackground(slide, presentation)}
-                        />
-                        <div className={styles.thumbnailNumber}>{index + 1}</div>
+                      />
+                      <div className={styles.thumbnailNumber}>{index + 1}</div>
                     </button>
-                    ))}
+                  ))}
 
                   <div className={styles.sidebarTools}>
                     <button
@@ -2593,7 +2584,7 @@ const Edit: React.FC = () => {
                     ref={slideRef}
                     className={styles.slideStage}
                     onClick={() => setSelectedElementId(null)}
-                    >
+                  >
                     {slideCount >= 2 ? (
                       <>
                         <button
@@ -2623,255 +2614,255 @@ const Edit: React.FC = () => {
                     ) : null}
 
                     <SlideCanvas
-                        slideNumber={currentSlideNumber}
-                        elements={currentSlide.elements}
-                        variant="main"
-                        background={currentBackground}
-                        onEditText={openEditTextModal}
-                        onEditImage={openEditImageModal}
-                        onEditVideo={openEditVideoModal}
-                        onEditCode={openEditCodeModal}
-                        onDeleteElement={(elementId) => {
-                            const target = currentSlide.elements.find((el) => el.id === elementId);
-                            if (!target) return;
+                      slideNumber={currentSlideNumber}
+                      elements={currentSlide.elements}
+                      variant="main"
+                      background={currentBackground}
+                      onEditText={openEditTextModal}
+                      onEditImage={openEditImageModal}
+                      onEditVideo={openEditVideoModal}
+                      onEditCode={openEditCodeModal}
+                      onDeleteElement={(elementId) => {
+                        const target = currentSlide.elements.find((el) => el.id === elementId);
+                        if (!target) return;
 
-                            if (target.type === 'text') {
-                            openDeleteTextConfirm(elementId);
-                            } else if (target.type === 'image') {
-                            openDeleteImageConfirm(elementId);
-                            } else if (target.type === 'video') {
-                            openDeleteVideoConfirm(elementId);
-                            } else {
-                            openDeleteCodeConfirm(elementId);
-                            }
-                        }}
-                        selectedElementId={selectedElementId}
-                        onSelectElement={setSelectedElementId}
-                        onElementDragMouseDown={handleElementDragMouseDown}
-                        onResizeHandleMouseDown={handleResizeHandleMouseDown}       
-                        />
+                        if (target.type === 'text') {
+                          openDeleteTextConfirm(elementId);
+                        } else if (target.type === 'image') {
+                          openDeleteImageConfirm(elementId);
+                        } else if (target.type === 'video') {
+                          openDeleteVideoConfirm(elementId);
+                        } else {
+                          openDeleteCodeConfirm(elementId);
+                        }
+                      }}
+                      selectedElementId={selectedElementId}
+                      onSelectElement={setSelectedElementId}
+                      onElementDragMouseDown={handleElementDragMouseDown}
+                      onResizeHandleMouseDown={handleResizeHandleMouseDown}       
+                    />
                     <Modal
-                        title="Delete this text box?"
-                        open={deleteTextModalOpen}
-                        onCancel={() => {
+                      title="Delete this text box?"
+                      open={deleteTextModalOpen}
+                      onCancel={() => {
+                        setDeleteTextModalOpen(false);
+                        setPendingDeleteTextId(null);
+                      }}
+                      footer={[
+                        <Button
+                          key="cancel"
+                          onClick={() => {
                             setDeleteTextModalOpen(false);
                             setPendingDeleteTextId(null);
-                        }}
-                        footer={[
-                            <Button
-                            key="cancel"
-                            onClick={() => {
-                                setDeleteTextModalOpen(false);
-                                setPendingDeleteTextId(null);
-                            }}
-                            >
-                            Cancel
-                            </Button>,
-                            <Button
-                            key="delete"
-                            type="primary"
-                            danger
-                            onClick={handleDeleteText}
-                            >
-                            Delete
-                            </Button>,
-                        ]}
+                          }}
                         >
-                        <p>This will delete the selected text box.</p>
+                            Cancel
+                        </Button>,
+                        <Button
+                          key="delete"
+                          type="primary"
+                          danger
+                          onClick={handleDeleteText}
+                        >
+                            Delete
+                        </Button>,
+                      ]}
+                    >
+                      <p>This will delete the selected text box.</p>
                     </Modal>
                     <Modal
-                        title="Delete this image?"
-                        open={deleteImageModalOpen}
-                        onCancel={() => {
+                      title="Delete this image?"
+                      open={deleteImageModalOpen}
+                      onCancel={() => {
+                        setDeleteImageModalOpen(false);
+                        setPendingDeleteImageId(null);
+                      }}
+                      footer={[
+                        <Button
+                          key="cancel"
+                          onClick={() => {
                             setDeleteImageModalOpen(false);
                             setPendingDeleteImageId(null);
-                        }}
-                        footer={[
-                            <Button
-                            key="cancel"
-                            onClick={() => {
-                                setDeleteImageModalOpen(false);
-                                setPendingDeleteImageId(null);
-                            }}
-                            >
-                            Cancel
-                            </Button>,
-                            <Button
-                            key="delete"
-                            type="primary"
-                            danger
-                            onClick={handleDeleteImage}
-                            >
-                            Delete
-                            </Button>,
-                        ]}
+                          }}
                         >
-                        <p>This will delete the selected image.</p>
+                            Cancel
+                        </Button>,
+                        <Button
+                          key="delete"
+                          type="primary"
+                          danger
+                          onClick={handleDeleteImage}
+                        >
+                            Delete
+                        </Button>,
+                      ]}
+                    >
+                      <p>This will delete the selected image.</p>
                     </Modal>
                     <Modal
-                        title={editingImageId ? 'Edit Image' : 'Add Image'}
-                        open={imageModalOpen}
-                        onCancel={() => {
-                            setImageModalOpen(false);
-                            setEditingImageId(null);
-                            setImageSource('');
-                        }}
-                        footer={null}
-                        >
-                        <Form form={imageForm} layout="vertical" onFinish={handleSaveImage}>
+                      title={editingImageId ? 'Edit Image' : 'Add Image'}
+                      open={imageModalOpen}
+                      onCancel={() => {
+                        setImageModalOpen(false);
+                        setEditingImageId(null);
+                        setImageSource('');
+                      }}
+                      footer={null}
+                    >
+                      <Form form={imageForm} layout="vertical" onFinish={handleSaveImage}>
                             
 
-                            <Form.Item label="Image URL" name="url">
-                            <Input placeholder="https://example.com/image.png" />
-                            </Form.Item>
+                        <Form.Item label="Image URL" name="url">
+                          <Input placeholder="https://example.com/image.png" />
+                        </Form.Item>
 
-                            <Form.Item label="Or Upload Image">
-                            <Upload
-                                beforeUpload={handleImageBeforeUpload}
-                                maxCount={1}
-                                fileList={[] as UploadFile[]}
-                                showUploadList={false}
-                            >
-                                <Button block>Upload Image</Button>
-                            </Upload>
-                            </Form.Item>
+                        <Form.Item label="Or Upload Image">
+                          <Upload
+                            beforeUpload={handleImageBeforeUpload}
+                            maxCount={1}
+                            fileList={[] as UploadFile[]}
+                            showUploadList={false}
+                          >
+                            <Button block>Upload Image</Button>
+                          </Upload>
+                        </Form.Item>
 
-                            <Form.Item
-                            label="Alt Text"
-                            name="alt"
-                            rules={[{ required: true, message: 'Please enter alt text' }]}
-                            >
-                            <Input placeholder="Describe the image" />
-                            </Form.Item>
-
-                           
-
-                            <Form.Item style={{ marginBottom: 0 }}>
-                            <Button type="primary" htmlType="submit" loading={savingImage} block>
-                                Save
-                            </Button>
-                            </Form.Item>
-                        </Form>
-                        </Modal>
-                    <Modal
-                        title={editingVideoId ? 'Edit Video' : 'Add Video'}
-                        open={videoModalOpen}
-                        onCancel={() => {
-                            setVideoModalOpen(false);
-                            setEditingVideoId(null);
-                            videoForm.resetFields();
-                        }}
-                        footer={null}
+                        <Form.Item
+                          label="Alt Text"
+                          name="alt"
+                          rules={[{ required: true, message: 'Please enter alt text' }]}
                         >
-                        <Form form={videoForm} layout="vertical" onFinish={handleSaveVideo}>
-                           
-
-                            <Form.Item
-                            label="YouTube Embed URL"
-                            name="url"
-                            rules={[{ required: true, message: 'Please enter a YouTube embed URL' }]}
-                            >
-                            <Input placeholder="https://www.youtube.com/embed/..." />
-                            </Form.Item>
-
-                            <Form.Item label="Autoplay" name="autoplay" valuePropName="checked">
-                            <input type="checkbox" />
-                            </Form.Item>
+                          <Input placeholder="Describe the image" />
+                        </Form.Item>
 
                            
 
-                            <Form.Item style={{ marginBottom: 0 }}>
-                            <Button type="primary" htmlType="submit" loading={savingVideo} block>
+                        <Form.Item style={{ marginBottom: 0 }}>
+                          <Button type="primary" htmlType="submit" loading={savingImage} block>
                                 Save
-                            </Button>
-                            </Form.Item>
-                        </Form>
-                        </Modal>
+                          </Button>
+                        </Form.Item>
+                      </Form>
+                    </Modal>
                     <Modal
-                        title="Delete this video?"
-                        open={deleteVideoModalOpen}
-                        onCancel={() => {
+                      title={editingVideoId ? 'Edit Video' : 'Add Video'}
+                      open={videoModalOpen}
+                      onCancel={() => {
+                        setVideoModalOpen(false);
+                        setEditingVideoId(null);
+                        videoForm.resetFields();
+                      }}
+                      footer={null}
+                    >
+                      <Form form={videoForm} layout="vertical" onFinish={handleSaveVideo}>
+                           
+
+                        <Form.Item
+                          label="YouTube Embed URL"
+                          name="url"
+                          rules={[{ required: true, message: 'Please enter a YouTube embed URL' }]}
+                        >
+                          <Input placeholder="https://www.youtube.com/embed/..." />
+                        </Form.Item>
+
+                        <Form.Item label="Autoplay" name="autoplay" valuePropName="checked">
+                          <input type="checkbox" />
+                        </Form.Item>
+
+                           
+
+                        <Form.Item style={{ marginBottom: 0 }}>
+                          <Button type="primary" htmlType="submit" loading={savingVideo} block>
+                                Save
+                          </Button>
+                        </Form.Item>
+                      </Form>
+                    </Modal>
+                    <Modal
+                      title="Delete this video?"
+                      open={deleteVideoModalOpen}
+                      onCancel={() => {
+                        setDeleteVideoModalOpen(false);
+                        setPendingDeleteVideoId(null);
+                      }}
+                      footer={[
+                        <Button
+                          key="cancel"
+                          onClick={() => {
                             setDeleteVideoModalOpen(false);
                             setPendingDeleteVideoId(null);
-                        }}
-                        footer={[
-                            <Button
-                            key="cancel"
-                            onClick={() => {
-                                setDeleteVideoModalOpen(false);
-                                setPendingDeleteVideoId(null);
-                            }}
-                            >
+                          }}
+                        >
                             Cancel
-                            </Button>,
-                            <Button key="delete" type="primary" danger onClick={handleDeleteVideo}>
+                        </Button>,
+                        <Button key="delete" type="primary" danger onClick={handleDeleteVideo}>
                             Delete
-                            </Button>,
-                        ]}
-                        >
-                        <p>This will delete the selected video.</p>
-                        </Modal>
+                        </Button>,
+                      ]}
+                    >
+                      <p>This will delete the selected video.</p>
+                    </Modal>
                     <Modal
-                        title={editingCodeId ? 'Edit Code' : 'Add Code'}
-                        open={codeModalOpen}
-                        onCancel={() => {
-                            setCodeModalOpen(false);
-                            setEditingCodeId(null);
-                            codeForm.resetFields();
-                        }}
-                        footer={null}
-                        >
-                        <Form form={codeForm} layout="vertical" onFinish={handleSaveCode}>
+                      title={editingCodeId ? 'Edit Code' : 'Add Code'}
+                      open={codeModalOpen}
+                      onCancel={() => {
+                        setCodeModalOpen(false);
+                        setEditingCodeId(null);
+                        codeForm.resetFields();
+                      }}
+                      footer={null}
+                    >
+                      <Form form={codeForm} layout="vertical" onFinish={handleSaveCode}>
                            
 
-                            <Form.Item
-                            label="Code"
-                            name="code"
-                            rules={[{ required: true, message: 'Please enter code' }]}
-                            >
-                            <Input.TextArea rows={8} />
-                            </Form.Item>
+                        <Form.Item
+                          label="Code"
+                          name="code"
+                          rules={[{ required: true, message: 'Please enter code' }]}
+                        >
+                          <Input.TextArea rows={8} />
+                        </Form.Item>
 
-                            <Form.Item
-                            label="Font Size (em)"
-                            name="fontSize"
-                            rules={[{ required: true, message: 'Enter font size' }]}
-                            >
-                            <InputNumber min={0.1} step={0.1} precision={1} style={{ width: '100%' }} />
-                            </Form.Item>
+                        <Form.Item
+                          label="Font Size (em)"
+                          name="fontSize"
+                          rules={[{ required: true, message: 'Enter font size' }]}
+                        >
+                          <InputNumber min={0.1} step={0.1} precision={1} style={{ width: '100%' }} />
+                        </Form.Item>
 
 
-                            <Form.Item style={{ marginBottom: 0 }}>
-                            <Button type="primary" htmlType="submit" loading={savingCode} block>
+                        <Form.Item style={{ marginBottom: 0 }}>
+                          <Button type="primary" htmlType="submit" loading={savingCode} block>
                                 Save
-                            </Button>
-                            </Form.Item>
-                        </Form>
-                        </Modal>
+                          </Button>
+                        </Form.Item>
+                      </Form>
+                    </Modal>
                     <Modal
-                        title="Delete this code block?"
-                        open={deleteCodeModalOpen}
-                        onCancel={() => {
+                      title="Delete this code block?"
+                      open={deleteCodeModalOpen}
+                      onCancel={() => {
+                        setDeleteCodeModalOpen(false);
+                        setPendingDeleteCodeId(null);
+                      }}
+                      footer={[
+                        <Button
+                          key="cancel"
+                          onClick={() => {
                             setDeleteCodeModalOpen(false);
                             setPendingDeleteCodeId(null);
-                        }}
-                        footer={[
-                            <Button
-                            key="cancel"
-                            onClick={() => {
-                                setDeleteCodeModalOpen(false);
-                                setPendingDeleteCodeId(null);
-                            }}
-                            >
-                            Cancel
-                            </Button>,
-                            <Button key="delete" type="primary" danger onClick={handleDeleteCode}>
-                            Delete
-                            </Button>,
-                        ]}
+                          }}
                         >
-                        <p>This will delete the selected code block.</p>
-                        </Modal>
+                            Cancel
+                        </Button>,
+                        <Button key="delete" type="primary" danger onClick={handleDeleteCode}>
+                            Delete
+                        </Button>,
+                      ]}
+                    >
+                      <p>This will delete the selected code block.</p>
+                    </Modal>
                   </div>
                 </div>
               </div>
@@ -3040,15 +3031,15 @@ const Edit: React.FC = () => {
                 label="Font family"
                 name="fontFamily"
                 rules={[{ required: true, message: 'Please select a font family' }]}
-                >
+              >
                 <Select
-                    options={[
+                  options={[
                     { label: 'Arial', value: 'Arial, sans-serif' },
                     { label: 'Times New Roman', value: '"Times New Roman", serif' },
                     { label: 'Courier New', value: '"Courier New", monospace' },
-                    ]}
+                  ]}
                 />
-                </Form.Item>
+              </Form.Item>
 
               <Form.Item
                 label="HEX Color"
@@ -3070,325 +3061,325 @@ const Edit: React.FC = () => {
           </Form>
         </Modal>
         <Modal
-            title="Background"
-            open={backgroundModalOpen}
-            onCancel={() => setBackgroundModalOpen(false)}
-            onOk={() => backgroundForm.submit()}
-            confirmLoading={savingBackground}
-            width={760}
+          title="Background"
+          open={backgroundModalOpen}
+          onCancel={() => setBackgroundModalOpen(false)}
+          onOk={() => backgroundForm.submit()}
+          confirmLoading={savingBackground}
+          width={760}
+        >
+          <Form<BackgroundFormValues>
+            form={backgroundForm}
+            layout="vertical"
+            onFinish={handleSaveBackground}
+          >
+            <div style={{ fontWeight: 700, marginBottom: 12 }}>Current slide background</div>
+
+            <Form.Item
+              label="Use background"
+              name="currentMode"
+              rules={[{ required: true, message: 'Please choose how this slide uses background' }]}
             >
-            <Form<BackgroundFormValues>
-                form={backgroundForm}
-                layout="vertical"
-                onFinish={handleSaveBackground}
-            >
-                <div style={{ fontWeight: 700, marginBottom: 12 }}>Current slide background</div>
+              <Select
+                options={[
+                  { label: 'Use default background', value: 'default' },
+                  { label: 'Custom background for this slide', value: 'custom' },
+                ]}
+              />
+            </Form.Item>
 
-                <Form.Item
-                label="Use background"
-                name="currentMode"
-                rules={[{ required: true, message: 'Please choose how this slide uses background' }]}
-                >
-                <Select
-                    options={[
-                    { label: 'Use default background', value: 'default' },
-                    { label: 'Custom background for this slide', value: 'custom' },
-                    ]}
-                />
-                </Form.Item>
-
-                <Form.Item noStyle shouldUpdate={(prev, cur) => prev.currentMode !== cur.currentMode}>
-                {({ getFieldValue }) =>
-                    getFieldValue('currentMode') === 'custom' ? (
-                    <>
-                        <Form.Item
-                        label="Current slide background type"
-                        name="currentType"
-                        rules={[{ required: true, message: 'Please choose current slide background type' }]}
-                        >
-                        <Select
-                            options={[
-                            { label: 'Solid colour', value: 'solid' },
-                            { label: 'Gradient', value: 'gradient' },
-                            { label: 'Image', value: 'image' },
-                            ]}
-                        />
-                        </Form.Item>
-
-                        <Form.Item noStyle shouldUpdate={(prev, cur) => prev.currentType !== cur.currentType}>
-                        {({ getFieldValue }) => {
-                            const currentType = getFieldValue('currentType');
-
-                            if (currentType === 'solid') {
-                            return (
-                                <Form.Item
-                                label="Solid colour"
-                                name="currentSolidColor"
-                                rules={[{ required: true, message: 'Please enter a HEX colour' }]}
-                                >
-                                <Input placeholder="#ffffff" />
-                                </Form.Item>
-                            );
-                            }
-
-                            if (currentType === 'gradient') {
-                            return (
-                                <>
-                                <div className={styles.formRow}>
-                                    <Form.Item
-                                    label="Gradient from"
-                                    name="currentGradientFrom"
-                                    className={styles.formHalf}
-                                    rules={[{ required: true, message: 'Enter start colour' }]}
-                                    >
-                                    <Input placeholder="#ffffff" />
-                                    </Form.Item>
-
-                                    <Form.Item
-                                    label="Gradient to"
-                                    name="currentGradientTo"
-                                    className={styles.formHalf}
-                                    rules={[{ required: true, message: 'Enter end colour' }]}
-                                    >
-                                    <Input placeholder="#e5e7eb" />
-                                    </Form.Item>
-                                </div>
-
-                                <Form.Item
-                                    label="Gradient direction"
-                                    name="currentGradientDirection"
-                                    rules={[{ required: true, message: 'Please choose a direction' }]}
-                                >
-                                    <Select
-                                    options={[
-                                        { label: 'Top to bottom', value: 'to bottom' },
-                                        { label: 'Left to right', value: 'to right' },
-                                        { label: 'Top-left to bottom-right', value: 'to bottom right' },
-                                    ]}
-                                    />
-                                </Form.Item>
-                                </>
-                            );
-                            }
-
-                            return (
-                            <>
-                                <Form.Item label="Image URL" name="currentImageUrl">
-                                <Input
-                                    placeholder="https://example.com/background.jpg"
-                                    onChange={(e) => setBackgroundImageSource(e.target.value)}
-                                />
-                                </Form.Item>
-
-                                <Form.Item label="Or upload image">
-                                <Upload
-                                    accept="image/*"
-                                    beforeUpload={async (file) => {
-                                    try {
-                                        const base64 = await fileToBase64(file);
-                                        setBackgroundImageSource(base64);
-                                        backgroundForm.setFieldsValue({
-                                        currentImageUrl: base64,
-                                        });
-                                    } catch {
-                                        showError('Failed to read background image file');
-                                    }
-                                    return false;
-                                    }}
-                                    maxCount={1}
-                                    fileList={[]}
-                                >
-                                    <Button icon={<PictureOutlined />}>Upload current slide background</Button>
-                                </Upload>
-                                </Form.Item>
-                            </>
-                            );
-                        }}
-                        </Form.Item>
-                    </>
-                    ) : null
-                }
-                </Form.Item>
-
-                <div
-                style={{
-                    marginTop: 12,
-                    marginBottom: 12,
-                    borderTop: '1px solid #f0f0f0',
-                }}
-                />
-
-                <div style={{ fontWeight: 700, marginBottom: 12 }}>Default background</div>
-
-                <Form.Item
-                label="Default background type"
-                name="defaultType"
-                rules={[{ required: true, message: 'Please choose default background type' }]}
-                >
-                <Select
-                    options={[
-                    { label: 'Solid colour', value: 'solid' },
-                    { label: 'Gradient', value: 'gradient' },
-                    { label: 'Image', value: 'image' },
-                    ]}
-                />
-                </Form.Item>
-
-                <Form.Item noStyle shouldUpdate={(prev, cur) => prev.defaultType !== cur.defaultType}>
-                {({ getFieldValue }) => {
-                    const defaultType = getFieldValue('defaultType');
-
-                    if (defaultType === 'solid') {
-                    return (
-                        <Form.Item
-                        label="Default solid colour"
-                        name="defaultSolidColor"
-                        rules={[{ required: true, message: 'Please enter a HEX colour' }]}
-                        >
-                        <Input placeholder="#ffffff" />
-                        </Form.Item>
-                    );
-                    }
-
-                    if (defaultType === 'gradient') {
-                    return (
-                        <>
-                        <div className={styles.formRow}>
-                            <Form.Item
-                            label="Default gradient from"
-                            name="defaultGradientFrom"
-                            className={styles.formHalf}
-                            rules={[{ required: true, message: 'Enter start colour' }]}
-                            >
-                            <Input placeholder="#ffffff" />
-                            </Form.Item>
-
-                            <Form.Item
-                            label="Default gradient to"
-                            name="defaultGradientTo"
-                            className={styles.formHalf}
-                            rules={[{ required: true, message: 'Enter end colour' }]}
-                            >
-                            <Input placeholder="#e5e7eb" />
-                            </Form.Item>
-                        </div>
-
-                        <Form.Item
-                            label="Default gradient direction"
-                            name="defaultGradientDirection"
-                            rules={[{ required: true, message: 'Please choose a direction' }]}
-                        >
-                            <Select
-                            options={[
-                                { label: 'Top to bottom', value: 'to bottom' },
-                                { label: 'Left to right', value: 'to right' },
-                                { label: 'Top-left to bottom-right', value: 'to bottom right' },
-                            ]}
-                            />
-                        </Form.Item>
-                        </>
-                    );
-                    }
-
-                    return (
-                    <>
-                        <Form.Item label="Default image URL" name="defaultImageUrl">
-                        <Input
-                            placeholder="https://example.com/default-background.jpg"
-                            onChange={(e) => setDefaultBackgroundImageSource(e.target.value)}
-                        />
-                        </Form.Item>
-
-                        <Form.Item label="Or upload image">
-                        <Upload
-                            accept="image/*"
-                            beforeUpload={async (file) => {
-                            try {
-                                const base64 = await fileToBase64(file);
-                                setDefaultBackgroundImageSource(base64);
-                                backgroundForm.setFieldsValue({
-                                defaultImageUrl: base64,
-                                });
-                            } catch {
-                                showError('Failed to read default background image file');
-                            }
-                            return false;
-                            }}
-                            maxCount={1}
-                            fileList={[]}
-                        >
-                            <Button icon={<PictureOutlined />}>Upload default background</Button>
-                        </Upload>
-                        </Form.Item>
-                    </>
-                    );
-                }}
-                </Form.Item>
-            </Form>
-            </Modal>
-        <Modal
-            title="Slide Control Panel"
-            open={slidePanelOpen}
-            onCancel={() => setSlidePanelOpen(false)}
-            footer={null}
-            width={520}
-            closeIcon={<CloseOutlined />}
-            >
-            <div className={styles.slidePanelList}>
-                {slides.map((slide, index) => (
-                    <div
-                        key={`slide-panel-${index}`}
-                        draggable
-                        className={`${styles.slidePanelItem} ${
-                        index === currentSlideIndex ? styles.slidePanelItemActive : ''
-                        } ${
-                        dragOverSlideIndex === index ? styles.slidePanelItemDropTarget : ''
-                        }`}
-                        onDragStart={() => {
-                        setDraggingSlideIndex(index);
-                        }}
-                        onDragOver={(e) => {
-                        e.preventDefault();
-                        if (draggingSlideIndex !== index) {
-                            setDragOverSlideIndex(index);
-                        }
-                        }}
-                        onDragLeave={() => {
-                        setDragOverSlideIndex((prev) => (prev === index ? null : prev));
-                        }}
-                        onDrop={async (e) => {
-                        e.preventDefault();
-                        if (draggingSlideIndex === null) return;
-                        await handleReorderSlides(draggingSlideIndex, index);
-                        }}
-                        onDragEnd={() => {
-                        setDraggingSlideIndex(null);
-                        setDragOverSlideIndex(null);
-                        }}
+            <Form.Item noStyle shouldUpdate={(prev, cur) => prev.currentMode !== cur.currentMode}>
+              {({ getFieldValue }) =>
+                getFieldValue('currentMode') === 'custom' ? (
+                  <>
+                    <Form.Item
+                      label="Current slide background type"
+                      name="currentType"
+                      rules={[{ required: true, message: 'Please choose current slide background type' }]}
                     >
-                        <button
-                        type="button"
-                        className={styles.slidePanelButton}
-                        onClick={() => {
-                            setCurrentSlideIndex(index);
-                            setSlidePanelOpen(false);
-                        }}
-                        >
-                        <div className={styles.slidePanelLabel}>Slide {index + 1}</div>
+                      <Select
+                        options={[
+                          { label: 'Solid colour', value: 'solid' },
+                          { label: 'Gradient', value: 'gradient' },
+                          { label: 'Image', value: 'image' },
+                        ]}
+                      />
+                    </Form.Item>
 
-                        <div className={styles.slidePanelPreview}>
-                            <SlideCanvas
-                            slideNumber={index + 1}
-                            elements={slide.elements}
-                            variant="thumb"
-                            background={getResolvedBackground(slide, presentation)}
-                            />
-                        </div>
-                        </button>
-                    </div>
-                    ))}
-            </div>
-            </Modal>
+                    <Form.Item noStyle shouldUpdate={(prev, cur) => prev.currentType !== cur.currentType}>
+                      {({ getFieldValue }) => {
+                        const currentType = getFieldValue('currentType');
+
+                        if (currentType === 'solid') {
+                          return (
+                            <Form.Item
+                              label="Solid colour"
+                              name="currentSolidColor"
+                              rules={[{ required: true, message: 'Please enter a HEX colour' }]}
+                            >
+                              <Input placeholder="#ffffff" />
+                            </Form.Item>
+                          );
+                        }
+
+                        if (currentType === 'gradient') {
+                          return (
+                            <>
+                              <div className={styles.formRow}>
+                                <Form.Item
+                                  label="Gradient from"
+                                  name="currentGradientFrom"
+                                  className={styles.formHalf}
+                                  rules={[{ required: true, message: 'Enter start colour' }]}
+                                >
+                                  <Input placeholder="#ffffff" />
+                                </Form.Item>
+
+                                <Form.Item
+                                  label="Gradient to"
+                                  name="currentGradientTo"
+                                  className={styles.formHalf}
+                                  rules={[{ required: true, message: 'Enter end colour' }]}
+                                >
+                                  <Input placeholder="#e5e7eb" />
+                                </Form.Item>
+                              </div>
+
+                              <Form.Item
+                                label="Gradient direction"
+                                name="currentGradientDirection"
+                                rules={[{ required: true, message: 'Please choose a direction' }]}
+                              >
+                                <Select
+                                  options={[
+                                    { label: 'Top to bottom', value: 'to bottom' },
+                                    { label: 'Left to right', value: 'to right' },
+                                    { label: 'Top-left to bottom-right', value: 'to bottom right' },
+                                  ]}
+                                />
+                              </Form.Item>
+                            </>
+                          );
+                        }
+
+                        return (
+                          <>
+                            <Form.Item label="Image URL" name="currentImageUrl">
+                              <Input
+                                placeholder="https://example.com/background.jpg"
+                                onChange={(e) => setBackgroundImageSource(e.target.value)}
+                              />
+                            </Form.Item>
+
+                            <Form.Item label="Or upload image">
+                              <Upload
+                                accept="image/*"
+                                beforeUpload={async (file) => {
+                                  try {
+                                    const base64 = await fileToBase64(file);
+                                    setBackgroundImageSource(base64);
+                                    backgroundForm.setFieldsValue({
+                                      currentImageUrl: base64,
+                                    });
+                                  } catch {
+                                    showError('Failed to read background image file');
+                                  }
+                                  return false;
+                                }}
+                                maxCount={1}
+                                fileList={[]}
+                              >
+                                <Button icon={<PictureOutlined />}>Upload current slide background</Button>
+                              </Upload>
+                            </Form.Item>
+                          </>
+                        );
+                      }}
+                    </Form.Item>
+                  </>
+                ) : null
+              }
+            </Form.Item>
+
+            <div
+              style={{
+                marginTop: 12,
+                marginBottom: 12,
+                borderTop: '1px solid #f0f0f0',
+              }}
+            />
+
+            <div style={{ fontWeight: 700, marginBottom: 12 }}>Default background</div>
+
+            <Form.Item
+              label="Default background type"
+              name="defaultType"
+              rules={[{ required: true, message: 'Please choose default background type' }]}
+            >
+              <Select
+                options={[
+                  { label: 'Solid colour', value: 'solid' },
+                  { label: 'Gradient', value: 'gradient' },
+                  { label: 'Image', value: 'image' },
+                ]}
+              />
+            </Form.Item>
+
+            <Form.Item noStyle shouldUpdate={(prev, cur) => prev.defaultType !== cur.defaultType}>
+              {({ getFieldValue }) => {
+                const defaultType = getFieldValue('defaultType');
+
+                if (defaultType === 'solid') {
+                  return (
+                    <Form.Item
+                      label="Default solid colour"
+                      name="defaultSolidColor"
+                      rules={[{ required: true, message: 'Please enter a HEX colour' }]}
+                    >
+                      <Input placeholder="#ffffff" />
+                    </Form.Item>
+                  );
+                }
+
+                if (defaultType === 'gradient') {
+                  return (
+                    <>
+                      <div className={styles.formRow}>
+                        <Form.Item
+                          label="Default gradient from"
+                          name="defaultGradientFrom"
+                          className={styles.formHalf}
+                          rules={[{ required: true, message: 'Enter start colour' }]}
+                        >
+                          <Input placeholder="#ffffff" />
+                        </Form.Item>
+
+                        <Form.Item
+                          label="Default gradient to"
+                          name="defaultGradientTo"
+                          className={styles.formHalf}
+                          rules={[{ required: true, message: 'Enter end colour' }]}
+                        >
+                          <Input placeholder="#e5e7eb" />
+                        </Form.Item>
+                      </div>
+
+                      <Form.Item
+                        label="Default gradient direction"
+                        name="defaultGradientDirection"
+                        rules={[{ required: true, message: 'Please choose a direction' }]}
+                      >
+                        <Select
+                          options={[
+                            { label: 'Top to bottom', value: 'to bottom' },
+                            { label: 'Left to right', value: 'to right' },
+                            { label: 'Top-left to bottom-right', value: 'to bottom right' },
+                          ]}
+                        />
+                      </Form.Item>
+                    </>
+                  );
+                }
+
+                return (
+                  <>
+                    <Form.Item label="Default image URL" name="defaultImageUrl">
+                      <Input
+                        placeholder="https://example.com/default-background.jpg"
+                        onChange={(e) => setDefaultBackgroundImageSource(e.target.value)}
+                      />
+                    </Form.Item>
+
+                    <Form.Item label="Or upload image">
+                      <Upload
+                        accept="image/*"
+                        beforeUpload={async (file) => {
+                          try {
+                            const base64 = await fileToBase64(file);
+                            setDefaultBackgroundImageSource(base64);
+                            backgroundForm.setFieldsValue({
+                              defaultImageUrl: base64,
+                            });
+                          } catch {
+                            showError('Failed to read default background image file');
+                          }
+                          return false;
+                        }}
+                        maxCount={1}
+                        fileList={[]}
+                      >
+                        <Button icon={<PictureOutlined />}>Upload default background</Button>
+                      </Upload>
+                    </Form.Item>
+                  </>
+                );
+              }}
+            </Form.Item>
+          </Form>
+        </Modal>
+        <Modal
+          title="Slide Control Panel"
+          open={slidePanelOpen}
+          onCancel={() => setSlidePanelOpen(false)}
+          footer={null}
+          width={520}
+          closeIcon={<CloseOutlined />}
+        >
+          <div className={styles.slidePanelList}>
+            {slides.map((slide, index) => (
+              <div
+                key={`slide-panel-${index}`}
+                draggable
+                className={`${styles.slidePanelItem} ${
+                  index === currentSlideIndex ? styles.slidePanelItemActive : ''
+                } ${
+                  dragOverSlideIndex === index ? styles.slidePanelItemDropTarget : ''
+                }`}
+                onDragStart={() => {
+                  setDraggingSlideIndex(index);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (draggingSlideIndex !== index) {
+                    setDragOverSlideIndex(index);
+                  }
+                }}
+                onDragLeave={() => {
+                  setDragOverSlideIndex((prev) => (prev === index ? null : prev));
+                }}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  if (draggingSlideIndex === null) return;
+                  await handleReorderSlides(draggingSlideIndex, index);
+                }}
+                onDragEnd={() => {
+                  setDraggingSlideIndex(null);
+                  setDragOverSlideIndex(null);
+                }}
+              >
+                <button
+                  type="button"
+                  className={styles.slidePanelButton}
+                  onClick={() => {
+                    setCurrentSlideIndex(index);
+                    setSlidePanelOpen(false);
+                  }}
+                >
+                  <div className={styles.slidePanelLabel}>Slide {index + 1}</div>
+
+                  <div className={styles.slidePanelPreview}>
+                    <SlideCanvas
+                      slideNumber={index + 1}
+                      elements={slide.elements}
+                      variant="thumb"
+                      background={getResolvedBackground(slide, presentation)}
+                    />
+                  </div>
+                </button>
+              </div>
+            ))}
+          </div>
+        </Modal>
 
         <ErrorPopup
           open={errorOpen}
