@@ -19,6 +19,7 @@ import ErrorPopup from '../utils/ErrorPopup';
 import styles from './edit.module.css';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { LogoutOutlined } from '@ant-design/icons';
 
 type TextElement = {
   id: string;
@@ -107,6 +108,8 @@ type CodeFormValues = {
   fontSize: number;
 };
 
+type ResizeCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
 type SlideData = {
   elements: SlideElement[];
 };
@@ -155,10 +158,15 @@ type SlideCanvasProps = {
   onDeleteElement?: (elementId: string) => void;
   onSelectElement?: (elementId: string | null) => void;
   selectedElementId?: string | null;
-  onMoveHandleMouseDown?: (
+  onElementDragMouseDown?: (
+  event: React.MouseEvent<HTMLDivElement>,
+  element: SlideElement
+) => void;
+  onResizeHandleMouseDown?: (
     event: React.MouseEvent<HTMLDivElement>,
-    element: SlideElement
-  ) => void;
+    element: SlideElement,
+    corner: ResizeCorner
+) => void;
 };
 
 const clampPercent = (value: number) => {
@@ -279,34 +287,35 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onDeleteElement,
   onSelectElement,
   selectedElementId,
-  onMoveHandleMouseDown,
+  onElementDragMouseDown,
+  onResizeHandleMouseDown, 
 }) => {
-    const renderMoveHandles = (element: SlideElement) => {
-        if (variant !== 'main') return null;
-        if (selectedElementId !== element.id) return null;
-        if (!onMoveHandleMouseDown) return null;
+    const renderResizeHandles = (element: SlideElement) => {
+  if (variant !== 'main') return null;
+  if (selectedElementId !== element.id) return null;
+  if (!onResizeHandleMouseDown) return null;
 
-        return (
-            <>
-            <div
-                className={`${styles.moveHandle} ${styles.handleTopLeft}`}
-                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-            />
-            <div
-                className={`${styles.moveHandle} ${styles.handleTopRight}`}
-                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-            />
-            <div
-                className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
-                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-            />
-            <div
-                className={`${styles.moveHandle} ${styles.handleBottomRight}`}
-                onMouseDown={(e) => onMoveHandleMouseDown(e, element)}
-            />
-            </>
-        );
-        };
+  return (
+    <>
+      <div
+        className={`${styles.moveHandle} ${styles.handleTopLeft}`}
+        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'top-left')}
+      />
+      <div
+        className={`${styles.moveHandle} ${styles.handleTopRight}`}
+        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'top-right')}
+      />
+      <div
+        className={`${styles.moveHandle} ${styles.handleBottomLeft}`}
+        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'bottom-left')}
+      />
+      <div
+        className={`${styles.moveHandle} ${styles.handleBottomRight}`}
+        onMouseDown={(e) => onResizeHandleMouseDown(e, element, 'bottom-right')}
+      />
+    </>
+  );
+};
 
     const renderElements = () =>
     [...elements]
@@ -356,9 +365,14 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     }
                   : undefined
               }
+              onMouseDown={
+                interactive && onElementDragMouseDown
+                    ? (e) => onElementDragMouseDown(e, element)
+                    : undefined
+                }
             >
               {element.text}
-              {renderMoveHandles(element)}
+              {renderResizeHandles(element)}
             </div>
           );
         }
@@ -400,13 +414,18 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     }
                   : undefined
               }
+              onMouseDown={
+                interactive && onElementDragMouseDown
+                    ? (e) => onElementDragMouseDown(e, element)
+                    : undefined
+                }
             >
               <img
                 src={element.src}
                 alt={element.alt}
                 className={styles.imageContent}
               />
-              {renderMoveHandles(element)}
+              {renderResizeHandles(element)}
             </div>
           );
         }
@@ -453,6 +472,11 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                     }
                   : undefined
               }
+              onMouseDown={
+                interactive && onElementDragMouseDown
+                    ? (e) => onElementDragMouseDown(e, element)
+                    : undefined
+                }
             >
               {variant === 'thumb' ? (
                 <div className={styles.videoThumbLabel}>Video</div>
@@ -468,7 +492,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   {interactive ? <div className={styles.videoOverlay} /> : null}
                 </>
               )}
-              {renderMoveHandles(element)}
+              {renderResizeHandles(element)}
             </div>
           );
         }
@@ -509,6 +533,11 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   }
                 : undefined
             }
+            onMouseDown={
+                interactive && onElementDragMouseDown
+                    ? (e) => onElementDragMouseDown(e, element)
+                    : undefined
+                }
           >
             {variant === 'thumb' ? (
               <div className={styles.codeThumbLabel}>{element.language}</div>
@@ -531,7 +560,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 {element.code}
               </SyntaxHighlighter>
             )}
-            {renderMoveHandles(element)}
+            {renderResizeHandles(element)}
           </div>
         );
       });
@@ -611,6 +640,17 @@ const Edit: React.FC = () => {
       startX: number;
       startY: number;
       } | null>(null);
+  
+  const [draggingResize, setDraggingResize] = useState<{
+    elementId: string;
+    corner: ResizeCorner;
+    startMouseX: number;
+    startMouseY: number;
+    startX: number;
+    startY: number;
+    startWidth: number;
+    startHeight: number;
+    } | null>(null);
 
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
@@ -799,6 +839,11 @@ const Edit: React.FC = () => {
     }
     return false;
   };
+
+  const handleLogout = () => {
+  localStorage.removeItem('token');
+  navigate('/');
+};
 
   const openThumbnailModal = () => {
     setNewThumbnail(presentation?.thumbnail || '');
@@ -1720,22 +1765,53 @@ const Edit: React.FC = () => {
   }
   };
 
-  const handleMoveHandleMouseDown = (
-    event: React.MouseEvent<HTMLDivElement>,
-    element: SlideElement
-    ) => {
-    event.preventDefault();
-    event.stopPropagation();
+  const handleElementDragMouseDown = (
+  event: React.MouseEvent<HTMLDivElement>,
+  element: SlideElement
+) => {
+  if (event.button !== 0) return;
 
-    setSelectedElementId(element.id);
+  const target = event.target as HTMLElement;
+  if (target.classList.contains(styles.moveHandle)) {
+    return;
+  }
 
-    setDraggingMove({
-        elementId: element.id,
-        startMouseX: event.clientX,
-        startMouseY: event.clientY,
-        startX: element.x,
-        startY: element.y,
-    });
+  event.preventDefault();
+  event.stopPropagation();
+
+  setSelectedElementId(element.id);
+
+  setDraggingMove({
+    elementId: element.id,
+    startMouseX: event.clientX,
+    startMouseY: event.clientY,
+    startX: element.x,
+    startY: element.y,
+  });
+  };
+
+  const handleResizeHandleMouseDown = (
+  event: React.MouseEvent<HTMLDivElement>,
+  element: SlideElement,
+  corner: ResizeCorner
+) => {
+  if (event.button !== 0) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  setSelectedElementId(element.id);
+
+  setDraggingResize({
+    elementId: element.id,
+    corner,
+    startMouseX: event.clientX,
+    startMouseY: event.clientY,
+    startX: element.x,
+    startY: element.y,
+    startWidth: element.width,
+    startHeight: element.height,
+  });
   };
 
   const goToPreviousSlide = () => {
@@ -1974,6 +2050,13 @@ const Edit: React.FC = () => {
             </Button>
 
             <Button
+            danger
+            icon={<LogoutOutlined />}
+            className={styles.logoutBtn}
+            onClick={handleLogout}
+          >Logout</Button>
+
+            <Button
               danger
               className={styles.deleteBtn}
               onClick={() => setDeleteModalOpen(true)}
@@ -2196,7 +2279,8 @@ const Edit: React.FC = () => {
                         }}
                         selectedElementId={selectedElementId}
                         onSelectElement={setSelectedElementId}
-                        onMoveHandleMouseDown={handleMoveHandleMouseDown}
+                        onElementDragMouseDown={handleElementDragMouseDown}
+                        onResizeHandleMouseDown={handleResizeHandleMouseDown}       
                         />
                     <Modal
                         title="Delete this text box?"

@@ -693,6 +693,14 @@
   z-index: 30;
 }
 
+.logoutBtn {
+  height: 44px !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  padding-inline: 18px !important;
+  background: #fff !important;
+}
+
 .moveHandle::after {
   content: '';
   position: absolute;
