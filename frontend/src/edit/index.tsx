@@ -1849,7 +1849,102 @@ const Edit: React.FC = () => {
     };
   }, [presentation, currentSlideIndex, fullscreenPreviewOpen, previewSlideIndex]);
 
+  useEffect(() => {
+  if (!draggingMove || !presentation) return;
 
+  const handleMouseMove = (event: MouseEvent) => {
+    if (!slideRef.current) return;
+
+    const rect = slideRef.current.getBoundingClientRect();
+    const currentSlide = presentation.slides[currentSlideIndex];
+    const target = currentSlide.elements.find((el) => el.id === draggingMove.elementId);
+    if (!target) return;
+
+    const deltaXPercent =
+      ((event.clientX - draggingMove.startMouseX) / rect.width) * 100;
+    const deltaYPercent =
+      ((event.clientY - draggingMove.startMouseY) / rect.height) * 100;
+
+    const nextX = Math.min(
+      Math.max(0, draggingMove.startX + deltaXPercent),
+      100 - target.width
+    );
+
+    const nextY = Math.min(
+      Math.max(0, draggingMove.startY + deltaYPercent),
+      100 - target.height
+    );
+
+    setPresentation((prev) => {
+      if (!prev) return prev;
+
+      const updatedSlides = prev.slides.map((slide, index) => {
+        if (index !== currentSlideIndex) return slide;
+
+        return {
+          ...slide,
+          elements: slide.elements.map((el) =>
+            el.id === draggingMove.elementId
+              ? { ...el, x: nextX, y: nextY }
+              : el
+          ),
+        };
+      });
+
+      return {
+        ...prev,
+        slides: updatedSlides,
+      };
+    });
+  };
+
+  const handleMouseUp = async () => {
+    if (!presentation || !token) {
+      setDraggingMove(null);
+      return;
+    }
+
+    try {
+      const data = await get<StoreResponse>('/store', token);
+      const presentations = data.store?.presentations || [];
+
+      const updatedPresentations = presentations.map((item) => {
+        if (String(item.id) !== String(presentationId)) {
+          return item;
+        }
+
+        return {
+          ...item,
+          slides: presentation.slides,
+        };
+      });
+
+      await put(
+        '/store',
+        {
+          store: {
+            presentations: updatedPresentations,
+          },
+        },
+        token
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to move element';
+      showError(message);
+    } finally {
+      setDraggingMove(null);
+    }
+  };
+
+  window.addEventListener('mousemove', handleMouseMove);
+  window.addEventListener('mouseup', handleMouseUp);
+
+  return () => {
+    window.removeEventListener('mousemove', handleMouseMove);
+    window.removeEventListener('mouseup', handleMouseUp);
+  };
+}, [draggingMove, presentation, currentSlideIndex, token, presentationId]);
 
   if (loading) {
     return (
