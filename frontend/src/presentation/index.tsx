@@ -290,3 +290,54 @@ const Presentation: React.FC = () => {
                     title={`video-${element.id}`}
                     className={styles.videoFrame}
                     allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={element.id}
+                className={`${styles.codeElement} ${styles.codeElementFullscreen}`}
+                style={{
+                  left: `${element.x}%`,
+                  top: `${element.y}%`,
+                  width: `${element.width}%`,
+                  height: `${element.height}%`,
+                  zIndex: element.layer,
+                  overflow: 'auto',
+                  padding: '8px',
+                  fontSize: `${element.fontSize}em`,
+                  fontFamily: 'monospace',
+                  whiteSpace: 'pre',
+                  boxSizing: 'border-box',
+                }}
+              >
+                {element.code}
+              </div>
+            );
+          })}
+
+        <div className={styles.fullscreenSlideNumber}>
+          {currentSlideIndex + 1}
+        </div>
+      </div>
+
+      <button
+        className={`${styles.fullscreenArrow} ${styles.fullscreenRightArrow} ${
+          currentSlideIndex === slides.length - 1 ? styles.fullscreenArrowDisabled : ''
+        }`}
+        onClick={() =>
+          setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))
+        }
+        disabled={currentSlideIndex === slides.length - 1}
+        aria-label="Next slide"
+      >
+        <RightOutlined />
+      </button>
+    </div>
+  );
+};
+
+export default Presentation;
