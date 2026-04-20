@@ -95,15 +95,11 @@ type CodeElement = {
 type SlideElement = TextElement | ImageElement | VideoElement | CodeElement;
 
 type VideoFormValues = {
-  width: number;
-  height: number;
   url: string;
   autoplay: boolean;
 };
 
 type CodeFormValues = {
-  width: number;
-  height: number;
   code: string;
   fontSize: number;
 };
@@ -133,16 +129,12 @@ type TitleFormValues = {
 };
 
 type TextFormValues = {
-  width: number;
-  height: number;
   text: string;
   fontSize: number;
   color: string;
 };
 
 type ImageFormValues = {
-  width: number;
-  height: number;
   url?: string;
   alt: string;
 };
@@ -183,6 +175,33 @@ const normaliseHexColor = (value: string) => {
     return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toLowerCase();
   }
   return trimmed.toLowerCase();
+};
+
+const detectCodeLanguage = (code: string): CodeLanguage => {
+  const lower = code.toLowerCase();
+
+  if (
+    /#include\s*<.*>/.test(code) ||
+    /\bprintf\s*\(/.test(code) ||
+    /\bscanf\s*\(/.test(code) ||
+    /\bint\s+main\s*\(/.test(code) ||
+    /\bmalloc\s*\(/.test(code)
+  ) {
+    return 'c';
+  }
+
+  if (
+    /\bdef\s+\w+\s*\(/.test(code) ||
+    /\bprint\s*\(/.test(code) ||
+    /\bimport\s+\w+/.test(code) ||
+    /\bfrom\s+\w+\s+import\b/.test(code) ||
+    /\belif\b/.test(lower) ||
+    /\bnone\b/.test(lower)
+  ) {
+    return 'python';
+  }
+
+  return 'javascript';
 };
 
 const normaliseSlides = (slides: unknown): SlideData[] => {
@@ -1063,12 +1082,8 @@ const Edit: React.FC = () => {
   setEditingImageId(null);
   setImageSource('');
   imageForm.setFieldsValue({
-    width: 30,
-    height: 30,
     url: '',
     alt: '',
-    x: 0,
-    y: 0,
   });
   setImageModalOpen(true);
   };
@@ -1077,12 +1092,8 @@ const Edit: React.FC = () => {
   setEditingImageId(element.id);
   setImageSource(element.src);
   imageForm.setFieldsValue({
-    width: element.width,
-    height: element.height,
     url: element.src.startsWith('data:') ? '' : element.src,
     alt: element.alt,
-    x: element.x,
-    y: element.y,
   });
   setImageModalOpen(true);
   };
@@ -1184,8 +1195,6 @@ const Edit: React.FC = () => {
               element.type === 'image' && element.id === editingImageId
                 ? {
                     ...element,
-                    width: clampPercent(values.width),
-                    height: clampPercent(values.height),
                     src: finalSrc,
                     alt: values.alt.trim(),
                   }
@@ -1204,8 +1213,8 @@ const Edit: React.FC = () => {
           type: 'image',
           x: 0,
           y: 0,
-          width: clampPercent(values.width),
-          height: clampPercent(values.height),
+          width: 30,
+          height: 20,
           src: finalSrc,
           alt: values.alt.trim(),
           layer: nextLayer,
@@ -1250,13 +1259,9 @@ const Edit: React.FC = () => {
   const openAddTextModal = () => {
     setEditingTextId(null);
     textForm.setFieldsValue({
-      width: 30,
-      height: 20,
       text: '',
       fontSize: 1,
       color: '#111111',
-      x: 0,
-      y: 0,
     });
     setTextModalOpen(true);
   };
@@ -1264,13 +1269,9 @@ const Edit: React.FC = () => {
   const openEditTextModal = (element: TextElement) => {
     setEditingTextId(element.id);
     textForm.setFieldsValue({
-      width: element.width,
-      height: element.height,
       text: element.text,
       fontSize: element.fontSize,
       color: element.color,
-      x: element.x,
-      y: element.y,
     });
     setTextModalOpen(true);
   };
@@ -1313,8 +1314,6 @@ const Edit: React.FC = () => {
                 element.id === editingTextId
                   ? {
                       ...element,
-                      width: clampPercent(values.width),
-                      height: clampPercent(values.height),
                       text: values.text,
                       fontSize: Number(values.fontSize),
                       color: colour
@@ -1334,8 +1333,8 @@ const Edit: React.FC = () => {
             type: 'text',
             x: 0,
             y: 0,
-            width: clampPercent(values.width),
-            height: clampPercent(values.height),
+            width: 30,
+            height: 20,
             text: values.text,
             fontSize: Number(values.fontSize),
             color: colour,
@@ -1378,12 +1377,8 @@ const Edit: React.FC = () => {
   const openAddVideoModal = () => {
   setEditingVideoId(null);
   videoForm.setFieldsValue({
-    width: 40,
-    height: 30,
     url: '',
     autoplay: false,
-    x: 0,
-    y: 0,
   });
   setVideoModalOpen(true);
   };
@@ -1391,12 +1386,8 @@ const Edit: React.FC = () => {
   const openEditVideoModal = (element: VideoElement) => {
   setEditingVideoId(element.id);
   videoForm.setFieldsValue({
-    width: element.width,
-    height: element.height,
     url: element.url,
     autoplay: element.autoplay,
-    x: element.x,
-    y: element.y,
   });
   setVideoModalOpen(true);
   };
@@ -1498,8 +1489,6 @@ const Edit: React.FC = () => {
               element.type === 'video' && element.id === editingVideoId
                 ? {
                     ...element,
-                    width: clampPercent(values.width),
-                    height: clampPercent(values.height),
                     url: finalUrl,
                     autoplay: values.autoplay,
                   }
@@ -1518,8 +1507,8 @@ const Edit: React.FC = () => {
           type: 'video',
           x: 0,
           y: 0,
-          width: clampPercent(values.width),
-          height: clampPercent(values.height),
+          width: 30,
+          height: 20,
           url: finalUrl,
           autoplay: values.autoplay,
           layer: nextLayer,
@@ -1560,38 +1549,11 @@ const Edit: React.FC = () => {
   }
   };
   
-  const detectCodeLanguage = (code: string): CodeLanguage => {
-  const lower = code.toLowerCase();
 
-  if (
-    /#include\s*<.*>/.test(code) ||
-    /\bprintf\s*\(/.test(code) ||
-    /\bscanf\s*\(/.test(code) ||
-    /\bint\s+main\s*\(/.test(code) ||
-    /\bmalloc\s*\(/.test(code)
-  ) {
-    return 'c';
-  }
-
-  if (
-    /\bdef\s+\w+\s*\(/.test(code) ||
-    /\bprint\s*\(/.test(code) ||
-    /\bimport\s+\w+/.test(code) ||
-    /\bfrom\s+\w+\s+import\b/.test(code) ||
-    /\belif\b/.test(lower) ||
-    /\bnone\b/.test(lower)
-  ) {
-    return 'python';
-  }
-
-  return 'javascript';
-  };
 
   const openAddCodeModal = () => {
   setEditingCodeId(null);
   codeForm.setFieldsValue({
-    width: 40,
-    height: 30,
     code: '',
     fontSize: 1,
   });
@@ -1601,8 +1563,6 @@ const Edit: React.FC = () => {
   const openEditCodeModal = (element: CodeElement) => {
   setEditingCodeId(element.id);
   codeForm.setFieldsValue({
-    width: element.width,
-    height: element.height,
     code: element.code,
     fontSize: element.fontSize,
   });
@@ -1701,8 +1661,6 @@ const Edit: React.FC = () => {
               element.type === 'code' && element.id === editingCodeId
                 ? {
                     ...element,
-                    width: clampPercent(values.width),
-                    height: clampPercent(values.height),
                     code: finalCode,
                     fontSize: Number(values.fontSize),
                     language: detectCodeLanguage(finalCode),
@@ -1722,8 +1680,8 @@ const Edit: React.FC = () => {
           type: 'code',
           x: 0,
           y: 0,
-          width: clampPercent(values.width),
-          height: clampPercent(values.height),
+          width: 30,
+          height: 20,
           code: finalCode,
           fontSize: Number(values.fontSize),
           language: detectCodeLanguage(finalCode),
@@ -2968,3 +2926,6 @@ const Edit: React.FC = () => {
 };
 
 export default Edit;
+
+
+

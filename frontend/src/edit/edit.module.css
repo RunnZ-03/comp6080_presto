@@ -714,25 +714,25 @@
 .handleTopLeft {
   top: -3px;
   left: -3px;
-  cursor: move;
+  cursor: nwse-resize;
 }
 
 .handleTopRight {
   top: -3px;
   right: -3px;
-  cursor: move;
+  cursor: nesw-resize;
 }
 
 .handleBottomLeft {
   bottom: -3px;
   left: -3px;
-  cursor: move;
+  cursor: nesw-resize;
 }
 
 .handleBottomRight {
   bottom: -3px;
   right: -3px;
-  cursor: move;
+  cursor: nwse-resize;
 }
 
 @media (max-width: 1280px) {
