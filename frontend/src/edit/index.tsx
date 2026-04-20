@@ -509,7 +509,40 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
             onDoubleClick={
               interactive && onEditCode ? () => onEditCode(element) : undefined
             }
-  
+            onContextMenu={
+              interactive && onDeleteElement
+                ? (e) => {
+                    e.preventDefault();
+                    onDeleteElement(element.id);
+                  }
+                : undefined
+            }
+          >
+            {variant === 'thumb' ? (
+              <div className={styles.codeThumbLabel}>{element.language}</div>
+            ) : (
+              <SyntaxHighlighter
+                language={element.language}
+                style={oneLight}
+                customStyle={{
+                  margin: 0,
+                  width: '100%',
+                  height: '100%',
+                  fontSize: `${element.fontSize}em`,
+                  background: 'transparent',
+                  overflow: 'auto',
+                  fontFamily: 'inherit',
+                }}
+                wrapLongLines={false}
+                showLineNumbers={false}
+              >
+                {element.code}
+              </SyntaxHighlighter>
+            )}
+            {renderMoveHandles(element)}
+          </div>
+        );
+      });
 
   if (variant === 'thumb') {
     return (
