@@ -159,6 +159,7 @@ type SlideCanvasProps = {
   slideNumber: number;
   elements: SlideElement[];
   variant: 'main' | 'thumb' | 'fullscreen';
+  background: BackgroundConfig;
   onEditText?: (element: TextElement) => void;
   onEditImage?: (element: ImageElement) => void;
   onEditVideo?: (element: VideoElement) => void;
@@ -177,6 +178,23 @@ type SlideCanvasProps = {
 ) => void;
 };
 
+type BackgroundFormValues = {
+  currentMode: 'default' | 'custom';
+  currentType: BackgroundType;
+  currentSolidColor?: string;
+  currentGradientFrom?: string;
+  currentGradientTo?: string;
+  currentGradientDirection?: 'to bottom' | 'to right' | 'to bottom right';
+  currentImageUrl?: string;
+
+  defaultType: BackgroundType;
+  defaultSolidColor?: string;
+  defaultGradientFrom?: string;
+  defaultGradientTo?: string;
+  defaultGradientDirection?: 'to bottom' | 'to right' | 'to bottom right';
+  defaultImageUrl?: string;
+};
+
 const clampPercent = (value: number) => {
   if (Number.isNaN(value)) return 0;
   return Math.min(100, Math.max(0, value));
@@ -191,6 +209,11 @@ const normaliseHexColor = (value: string) => {
     return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toLowerCase();
   }
   return trimmed.toLowerCase();
+};
+
+const DEFAULT_BACKGROUND: BackgroundConfig = {
+  type: 'solid',
+  solidColor: '#ffffff',
 };
 
 const detectCodeLanguage = (code: string): CodeLanguage => {
@@ -220,9 +243,48 @@ const detectCodeLanguage = (code: string): CodeLanguage => {
   return 'javascript';
 };
 
+const getResolvedBackground = (
+  slide: SlideData,
+  presentation: Presentation
+): BackgroundConfig => {
+  if (slide.background) return slide.background;
+  return presentation.defaultBackground || DEFAULT_BACKGROUND;
+};
+
+const getBackgroundStyle = (background: BackgroundConfig): React.CSSProperties => {
+  if (background.type === 'solid') {
+    return {
+      background: background.solidColor || '#ffffff',
+      backgroundImage: 'none',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+    };
+  }
+
+  if (background.type === 'gradient') {
+    return {
+      backgroundImage: `linear-gradient(${
+        background.gradientDirection || 'to bottom'
+      }, ${background.gradientFrom || '#ffffff'}, ${background.gradientTo || '#f3f4f6'})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+    };
+  }
+
+  return {
+    backgroundImage: `url(${background.imageUrl || ''})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    backgroundColor: '#ffffff',
+  };
+};
+
 const normaliseSlides = (slides: unknown): SlideData[] => {
   if (!Array.isArray(slides) || slides.length === 0) {
-    return [{ elements: [] }];
+    return [{ elements: [], background: null }];
   }
 
   return slides.map((slide) => {
@@ -232,7 +294,12 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
       'elements' in slide &&
       Array.isArray((slide as SlideData).elements)
     ) {
+        const rawSlide = slide as SlideData & { background?: unknown };
       return {
+        background:
+            rawSlide.background && typeof rawSlide.background === 'object'
+            ? (rawSlide.background as BackgroundConfig)
+            : null,
         elements: (slide as SlideData).elements
           .filter((element) => element && typeof element === 'object')
           .map((element) => {
@@ -308,7 +375,7 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
       };
     }
 
-    return { elements: [] };
+    return { elements: [], background: null };
   });
 };
 
@@ -316,6 +383,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   slideNumber,
   elements,
   variant,
+  background,
   onEditText,
   onEditImage,
   onEditVideo,
@@ -604,7 +672,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
   if (variant === 'thumb') {
     return (
-      <div className={styles.thumbnailCanvas}>
+      <div className={styles.thumbnailCanvas} style={getBackgroundStyle(background)}>
         <div className={styles.thumbCanvasInner}>
           {renderElements()}
           <div className={styles.thumbCanvasNumber}>{slideNumber}</div>
@@ -615,7 +683,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
   if (variant === 'fullscreen') {
     return (
-      <div className={styles.fullscreenSlide}>
+      <div className={styles.fullscreenSlide} style={getBackgroundStyle(background)}>
         {renderElements()}
         <div className={styles.fullscreenSlideNumber}>{slideNumber}</div>
       </div>
@@ -623,7 +691,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
   }
 
   return (
-    <div className={styles.slide}>
+    <div className={styles.slide} style={getBackgroundStyle(background)}>
       {renderElements()}
       <div className={styles.slideNumber}>{slideNumber}</div>
     </div>
@@ -688,6 +756,12 @@ const Edit: React.FC = () => {
     startWidth: number;
     startHeight: number;
     } | null>(null);
+  
+  const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
+  const [savingBackground, setSavingBackground] = useState(false);
+  const [backgroundForm] = Form.useForm();
+  const [backgroundImageSource, setBackgroundImageSource] = useState('');
+  const [defaultBackgroundImageSource, setDefaultBackgroundImageSource] = useState('');
 
   const [newThumbnail, setNewThumbnail] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
@@ -1402,6 +1476,7 @@ const Edit: React.FC = () => {
       setSavingText(false);
     }
   };
+
   const openAddVideoModal = () => {
   setEditingVideoId(null);
   videoForm.setFieldsValue({
@@ -1577,8 +1652,6 @@ const Edit: React.FC = () => {
   }
   };
   
-
-
   const openAddCodeModal = () => {
   setEditingCodeId(null);
   codeForm.setFieldsValue({
@@ -1834,6 +1907,70 @@ const Edit: React.FC = () => {
       setFullscreenPreviewOpen(false);
     }
   };
+
+  const openBackgroundModal = () => {
+  if (!presentation) return;
+
+  const slides = normaliseSlides(presentation.slides);
+  const currentSlide = slides[currentSlideIndex];
+  const currentBg = currentSlide.background;
+  const defaultBg = presentation.defaultBackground || DEFAULT_BACKGROUND;
+
+  backgroundForm.setFieldsValue({
+    currentMode: currentBg ? 'custom' : 'default',
+    currentType: currentBg?.type || 'solid',
+    currentSolidColor: currentBg?.solidColor || '#ffffff',
+    currentGradientFrom: currentBg?.gradientFrom || '#ffffff',
+    currentGradientTo: currentBg?.gradientTo || '#e5e7eb',
+    currentGradientDirection: currentBg?.gradientDirection || 'to bottom',
+    currentImageUrl: currentBg?.imageUrl || '',
+
+    defaultType: defaultBg.type || 'solid',
+    defaultSolidColor: defaultBg.solidColor || '#ffffff',
+    defaultGradientFrom: defaultBg.gradientFrom || '#ffffff',
+    defaultGradientTo: defaultBg.gradientTo || '#e5e7eb',
+    defaultGradientDirection: defaultBg.gradientDirection || 'to bottom',
+    defaultImageUrl: defaultBg.imageUrl || '',
+  });
+
+  setBackgroundImageSource(currentBg?.imageUrl || '');
+  setDefaultBackgroundImageSource(defaultBg.imageUrl || '');
+  setBackgroundModalOpen(true);
+  };
+
+  const buildBackgroundConfig = (
+  prefix: 'current' | 'default',
+  values: BackgroundFormValues,
+  uploadedImage?: string
+): BackgroundConfig => {
+  const type = values[`${prefix}Type` as const] as BackgroundType;
+
+  if (type === 'solid') {
+    return {
+      type,
+      solidColor: values[`${prefix}SolidColor` as const] || '#ffffff',
+    };
+  }
+
+  if (type === 'gradient') {
+    return {
+      type,
+      gradientFrom: values[`${prefix}GradientFrom` as const] || '#ffffff',
+      gradientTo: values[`${prefix}GradientTo` as const] || '#e5e7eb',
+      gradientDirection:
+        values[`${prefix}GradientDirection` as const] || 'to bottom',
+    };
+  }
+
+  return {
+    type,
+    imageUrl: uploadedImage || values[`${prefix}ImageUrl` as const] || '',
+  };
+  };
+
+
+
+  
 
   useEffect(() => {
     if (!fullscreenPreviewOpen) return;
@@ -2159,6 +2296,7 @@ const Edit: React.FC = () => {
 
   const slides = normaliseSlides(presentation.slides);
   const currentSlide = slides[currentSlideIndex] || { elements: [] };
+  const currentBackground = getResolvedBackground(currentSlide, presentation);
   const previewSlide = slides[previewSlideIndex] || { elements: [] };
 
   const slideCount = slides.length;
@@ -2266,6 +2404,12 @@ const Edit: React.FC = () => {
                   New Slide
                 </Button>
                 <Button
+                    className={styles.secondaryBtn}
+                    onClick={() => openBackgroundModal()}
+                    >
+                    Background
+                    </Button>
+                <Button
                   icon={<PlayCircleOutlined />}
                   className={styles.toolbarBtn}
                   onClick={openPreview}
@@ -2326,6 +2470,7 @@ const Edit: React.FC = () => {
                         slideNumber={index + 1}
                         elements={slide.elements}
                         variant="thumb"
+                        background={currentBackground}
                         />
                         <div className={styles.thumbnailNumber}>{index + 1}</div>
                     </button>
@@ -2392,6 +2537,7 @@ const Edit: React.FC = () => {
                         slideNumber={currentSlideNumber}
                         elements={currentSlide.elements}
                         variant="main"
+                        background={currentBackground}
                         onEditText={openEditTextModal}
                         onEditImage={openEditImageModal}
                         onEditVideo={openEditVideoModal}
@@ -2886,6 +3032,7 @@ const Edit: React.FC = () => {
               slideNumber={previewSlideIndex + 1}
               elements={previewSlide.elements}
               variant="fullscreen"
+              background={currentBackground}
             />
           </div>
         </div>
