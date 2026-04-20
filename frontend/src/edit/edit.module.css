@@ -408,6 +408,7 @@
 .textElementFullscreen {
   background: rgba(255, 255, 255, 0.94);
   padding: 10px 12px;
+  border: none;
 }
 
 .navArrow {
@@ -618,6 +619,7 @@
 
 .videoElementFullscreen {
   background: #000;
+  border: noen;
 }
 
 
@@ -673,6 +675,7 @@
 
 .codeElementFullscreen {
   background: rgba(255, 255, 255, 0.96);
+  border: none;
 }
 
 .codeThumbLabel {
@@ -852,6 +855,7 @@
 
 .imageElementFullscreen {
   background: transparent;
+  border: none;
 }
 
 .imageContent {

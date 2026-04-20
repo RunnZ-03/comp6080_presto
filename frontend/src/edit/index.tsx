@@ -723,7 +723,6 @@ const Edit: React.FC = () => {
   const [thumbnailModalOpen, setThumbnailModalOpen] = useState(false);
   const [createSlideModalOpen, setCreateSlideModalOpen] = useState(false);
   const [deleteSlideModalOpen, setDeleteSlideModalOpen] = useState(false);
-  const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
 
   const [textModalOpen, setTextModalOpen] = useState(false);
@@ -787,7 +786,6 @@ const Edit: React.FC = () => {
   const [textForm] = Form.useForm<TextFormValues>();
   const [deleteTextModalOpen, setDeleteTextModalOpen] = useState(false);
   const [pendingDeleteTextId, setPendingDeleteTextId] = useState<string | null>(null);
-  const fullscreenRef = useRef<HTMLDivElement | null>(null);
   const token = localStorage.getItem('token');
 
   const showError = (message: string) => {
@@ -1895,30 +1893,14 @@ const Edit: React.FC = () => {
 
   const slideRef = useRef<HTMLDivElement | null>(null);
 
-  const goToPreviousPreviewSlide = () => {
-    setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
-  };
-
-  const goToNextPreviewSlide = (slidesLength: number) => {
-    setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
-  };
 
   const openPreview = () => {
-    setPreviewSlideIndex(currentSlideIndex);
-    setFullscreenPreviewOpen(true);
-  };
-
-  const closePreview = async () => {
-    if (document.fullscreenElement) {
-      try {
-        await document.exitFullscreen();
-      } catch {
-        setFullscreenPreviewOpen(false);
-      }
-    } else {
-      setFullscreenPreviewOpen(false);
-    }
-  };
+  window.open(
+    `/presentation/${presentationId}?slide=${currentSlideIndex}`,
+    '_blank',
+    'noopener,noreferrer'
+  );
+};
 
   const openBackgroundModal = () => {
   if (!presentation) return;
@@ -2040,33 +2022,7 @@ const Edit: React.FC = () => {
 
   
 
-  useEffect(() => {
-    if (!fullscreenPreviewOpen) return;
 
-    const enterFullscreen = async () => {
-      if (fullscreenRef.current && !document.fullscreenElement) {
-        try {
-          await fullscreenRef.current.requestFullscreen();
-        } catch {
-          return;
-        }
-      }
-    };
-
-    void enterFullscreen();
-
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        setFullscreenPreviewOpen(false);
-      }
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, [fullscreenPreviewOpen]);
 
   useEffect(() => {
     if (!presentation) return;
@@ -2074,21 +2030,7 @@ const Edit: React.FC = () => {
     const slidesLength = presentation.slides?.length || 1;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (fullscreenPreviewOpen) {
-        if (event.key === 'ArrowLeft' && previewSlideIndex > 0) {
-          setPreviewSlideIndex((prev) => Math.max(prev - 1, 0));
-        }
-
-        if (event.key === 'ArrowRight' && previewSlideIndex < slidesLength - 1) {
-          setPreviewSlideIndex((prev) => Math.min(prev + 1, slidesLength - 1));
-        }
-
-        if (event.key === 'Escape') {
-          void closePreview();
-        }
-
-        return;
-      }
+   
 
       if (event.key === 'ArrowLeft' && currentSlideIndex > 0) {
         setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
@@ -2104,7 +2046,7 @@ const Edit: React.FC = () => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [presentation, currentSlideIndex, fullscreenPreviewOpen, previewSlideIndex]);
+  }, [presentation, currentSlideIndex]);
 
   useEffect(() => {
   if (!draggingMove || !presentation) return;
@@ -3359,55 +3301,7 @@ const Edit: React.FC = () => {
         />
       </div>
 
-      {fullscreenPreviewOpen ? (
-        <div ref={fullscreenRef} className={styles.fullscreenStage}>
-          <button
-            type="button"
-            className={styles.fullscreenClose}
-            onClick={() => void closePreview()}
-            aria-label="Close preview"
-          >
-            <CloseOutlined />
-          </button>
-
-          <div className={styles.fullscreenSlide}>
-            {slideCount >= 2 ? (
-              <>
-                <button
-                  type="button"
-                  className={`${styles.fullscreenArrow} ${styles.fullscreenLeftArrow} ${
-                    isFirstPreviewSlide ? styles.fullscreenArrowDisabled : ''
-                  }`}
-                  onClick={goToPreviousPreviewSlide}
-                  disabled={isFirstPreviewSlide}
-                  aria-label="Previous preview slide"
-                >
-                  <LeftOutlined />
-                </button>
-
-                <button
-                  type="button"
-                  className={`${styles.fullscreenArrow} ${styles.fullscreenRightArrow} ${
-                    isLastPreviewSlide ? styles.fullscreenArrowDisabled : ''
-                  }`}
-                  onClick={() => goToNextPreviewSlide(slideCount)}
-                  disabled={isLastPreviewSlide}
-                  aria-label="Next preview slide"
-                >
-                  <RightOutlined />
-                </button>
-              </>
-            ) : null}
-
-            <SlideCanvas
-              slideNumber={previewSlideIndex + 1}
-              elements={previewSlide.elements}
-              variant="fullscreen"
-              background={getResolvedBackground(previewSlide, presentation)}
-            />
-          </div>
-        </div>
-      ) : null}
+      
     </>
   );
 };
