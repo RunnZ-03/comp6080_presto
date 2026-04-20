@@ -134,7 +134,7 @@ const getBackgroundStyle = (background: BackgroundConfig): React.CSSProperties =
 
 const Presentation: React.FC = () => {
   const { presentationId } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();  
   const navigate = useNavigate();
 
   const [presentation, setPresentation] = useState<Presentation | null>(null);
@@ -186,7 +186,16 @@ const Presentation: React.FC = () => {
     presentation && currentSlide
       ? getResolvedBackground(currentSlide, presentation)
       : DEFAULT_BACKGROUND;
-
+  useEffect(() => {
+  setSearchParams(
+    (prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('slide', String(currentSlideIndex));
+      return next;
+    },
+    { replace: true }
+  );
+}, [currentSlideIndex, setSearchParams]);
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') {

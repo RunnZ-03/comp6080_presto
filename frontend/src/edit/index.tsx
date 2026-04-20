@@ -13,7 +13,7 @@ import {
   FontSizeOutlined,
   ToolOutlined,
 } from '@ant-design/icons';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams ,useSearchParams} from 'react-router-dom';
 import { get, put } from '../utils/helpers';
 import ErrorPopup from '../utils/ErrorPopup';
 import styles from './edit.module.css';
@@ -712,10 +712,21 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
 const Edit: React.FC = () => {
   const navigate = useNavigate();
   const { presentationId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  useEffect(() => {
+  setSearchParams(
+    (prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('slide', String(currentSlideIndex));
+      return next;
+    },
+    { replace: true }
+  );
+}, [currentSlideIndex, setSearchParams]);
   const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -855,8 +866,10 @@ const Edit: React.FC = () => {
   };
 
   useEffect(() => {
-    void loadPresentation(0);
-  }, [presentationId]);
+  const slideFromQuery = Number(searchParams.get('slide') || 0);
+  const safeIndex = Number.isNaN(slideFromQuery) ? 0 : Math.max(0, slideFromQuery);
+  void loadPresentation(safeIndex);
+}, [presentationId, searchParams]);
 
   const handleDeletePresentation = async () => {
     try {
