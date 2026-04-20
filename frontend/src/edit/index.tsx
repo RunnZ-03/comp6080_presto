@@ -3235,13 +3235,76 @@ const Edit: React.FC = () => {
                         <>
                         <div className={styles.formRow}>
                             <Form.Item
-      
+                            label="Default gradient from"
+                            name="defaultGradientFrom"
+                            className={styles.formHalf}
+                            rules={[{ required: true, message: 'Enter start colour' }]}
+                            >
+                            <Input placeholder="#ffffff" />
+                            </Form.Item>
+
+                            <Form.Item
+                            label="Default gradient to"
+                            name="defaultGradientTo"
+                            className={styles.formHalf}
+                            rules={[{ required: true, message: 'Enter end colour' }]}
+                            >
+                            <Input placeholder="#e5e7eb" />
+                            </Form.Item>
                         </div>
 
                         <Form.Item
                             label="Default gradient direction"
                             name="defaultGradientDirection"
- 
+                            rules={[{ required: true, message: 'Please choose a direction' }]}
+                        >
+                            <Select
+                            options={[
+                                { label: 'Top to bottom', value: 'to bottom' },
+                                { label: 'Left to right', value: 'to right' },
+                                { label: 'Top-left to bottom-right', value: 'to bottom right' },
+                            ]}
+                            />
+                        </Form.Item>
+                        </>
+                    );
+                    }
+
+                    return (
+                    <>
+                        <Form.Item label="Default image URL" name="defaultImageUrl">
+                        <Input
+                            placeholder="https://example.com/default-background.jpg"
+                            onChange={(e) => setDefaultBackgroundImageSource(e.target.value)}
+                        />
+                        </Form.Item>
+
+                        <Form.Item label="Or upload image">
+                        <Upload
+                            accept="image/*"
+                            beforeUpload={async (file) => {
+                            try {
+                                const base64 = await fileToBase64(file);
+                                setDefaultBackgroundImageSource(base64);
+                                backgroundForm.setFieldsValue({
+                                defaultImageUrl: base64,
+                                });
+                            } catch {
+                                showError('Failed to read default background image file');
+                            }
+                            return false;
+                            }}
+                            maxCount={1}
+                            fileList={[]}
+                        >
+                            <Button icon={<PictureOutlined />}>Upload default background</Button>
+                        </Upload>
+                        </Form.Item>
+                    </>
+                    );
+                }}
+                </Form.Item>
+            </Form>
             </Modal>
 
         <ErrorPopup
