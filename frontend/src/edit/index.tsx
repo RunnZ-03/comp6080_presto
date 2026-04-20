@@ -724,6 +724,7 @@ const Edit: React.FC = () => {
   const [createSlideModalOpen, setCreateSlideModalOpen] = useState(false);
   const [deleteSlideModalOpen, setDeleteSlideModalOpen] = useState(false);
   const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
+  const [slidePanelOpen, setSlidePanelOpen] = useState(false);
 
   const [textModalOpen, setTextModalOpen] = useState(false);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
@@ -770,7 +771,7 @@ const Edit: React.FC = () => {
   
   const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
   const [savingBackground, setSavingBackground] = useState(false);
-  const [backgroundForm] = Form.useForm();
+  const [backgroundForm] = Form.useForm<BackgroundFormValues>();
   const [backgroundImageSource, setBackgroundImageSource] = useState('');
   const [defaultBackgroundImageSource, setDefaultBackgroundImageSource] = useState('');
 
@@ -2362,9 +2363,9 @@ const Edit: React.FC = () => {
   }
 
   const slides = normaliseSlides(presentation.slides);
-  const currentSlide = slides[currentSlideIndex] || { elements: [] };
+  const currentSlide = slides[currentSlideIndex];
+  const previewSlide = slides[previewSlideIndex];
   const currentBackground = getResolvedBackground(currentSlide, presentation);
-  const previewSlide = slides[previewSlideIndex] || { elements: [] };
 
   const slideCount = slides.length;
   const currentSlideNumber = currentSlideIndex + 1;
@@ -2425,6 +2426,7 @@ const Edit: React.FC = () => {
                 >
                   Update Thumbnail
                 </Button>
+                
 
                 <Button
                   icon={<PlusOutlined />}
@@ -2513,13 +2515,21 @@ const Edit: React.FC = () => {
                     Add Code
                     </Button>
                 <Button
-                icon={<ToolOutlined />}
-                className={styles.toolbarBtn}
-                onClick={openBackgroundModal}
-                block
-                >
-                Background
-                </Button>
+                    icon={<ToolOutlined />}
+                    className={styles.toolbarBtn}
+                    onClick={openBackgroundModal}
+                    block
+                    >
+                    Background
+                    </Button>
+                <Button
+                    className={styles.toolbarBtn}
+                    onClick={() => setSlidePanelOpen(true)}
+                    block
+                    >
+                    Slides
+                    </Button>
+                
               </div>
             </div>
 
@@ -2539,7 +2549,7 @@ const Edit: React.FC = () => {
                         slideNumber={index + 1}
                         elements={slide.elements}
                         variant="thumb"
-                        background={getResolvedBackground(previewSlide, presentation)}
+                        background={getResolvedBackground(slide, presentation)}
                         />
                         <div className={styles.thumbnailNumber}>{index + 1}</div>
                     </button>
@@ -3305,6 +3315,41 @@ const Edit: React.FC = () => {
                 }}
                 </Form.Item>
             </Form>
+            </Modal>
+        <Modal
+            title="Slide Control Panel"
+            open={slidePanelOpen}
+            onCancel={() => setSlidePanelOpen(false)}
+            footer={null}
+            width={520}
+            closeIcon={<CloseOutlined />}
+            >
+            <div className={styles.slidePanelList}>
+                {slides.map((slide, index) => (
+                <button
+                    key={`slide-panel-${index}`}
+                    type="button"
+                    className={`${styles.slidePanelItem} ${
+                    index === currentSlideIndex ? styles.slidePanelItemActive : ''
+                    }`}
+                    onClick={() => {
+                    setCurrentSlideIndex(index);
+                    setSlidePanelOpen(false);
+                    }}
+                >
+                    <div className={styles.slidePanelLabel}>Slide {index + 1}</div>
+
+                    <div className={styles.slidePanelPreview}>
+                    <SlideCanvas
+                        slideNumber={index + 1}
+                        elements={slide.elements}
+                        variant="thumb"
+                        background={getResolvedBackground(slide, presentation)}
+                    />
+                    </div>
+                </button>
+                ))}
+            </div>
             </Modal>
 
         <ErrorPopup
