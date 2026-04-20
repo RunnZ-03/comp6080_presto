@@ -98,8 +98,6 @@ type VideoFormValues = {
   height: number;
   url: string;
   autoplay: boolean;
-  x?: number;
-  y?: number;
 };
 
 type CodeFormValues = {
@@ -107,8 +105,6 @@ type CodeFormValues = {
   height: number;
   code: string;
   fontSize: number;
-  x?: number;
-  y?: number;
 };
 
 type SlideData = {
@@ -139,8 +135,6 @@ type TextFormValues = {
   text: string;
   fontSize: number;
   color: string;
-  x?: number;
-  y?: number;
 };
 
 type ImageFormValues = {
@@ -148,8 +142,6 @@ type ImageFormValues = {
   height: number;
   url?: string;
   alt: string;
-  x?: number;
-  y?: number;
 };
 
 type SlideCanvasProps = {
@@ -1149,8 +1141,6 @@ const Edit: React.FC = () => {
                     ...element,
                     width: clampPercent(values.width),
                     height: clampPercent(values.height),
-                    x: clampPercent(Number(values.x ?? 0)),
-                    y: clampPercent(Number(values.y ?? 0)),
                     src: finalSrc,
                     alt: values.alt.trim(),
                   }
@@ -1282,9 +1272,7 @@ const Edit: React.FC = () => {
                       height: clampPercent(values.height),
                       text: values.text,
                       fontSize: Number(values.fontSize),
-                      color: colour,
-                      x: clampPercent(Number(values.x ?? 0)),
-                      y: clampPercent(Number(values.y ?? 0)),
+                      color: colour
                     }
                   : element
               ),
@@ -1467,8 +1455,6 @@ const Edit: React.FC = () => {
                     ...element,
                     width: clampPercent(values.width),
                     height: clampPercent(values.height),
-                    x: clampPercent(Number(values.x ?? 0)),
-                    y: clampPercent(Number(values.y ?? 0)),
                     url: finalUrl,
                     autoplay: values.autoplay,
                   }
@@ -1485,6 +1471,8 @@ const Edit: React.FC = () => {
         const newElement: VideoElement = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           type: 'video',
+          x: 0,
+          y: 0,
           width: clampPercent(values.width),
           height: clampPercent(values.height),
           url: finalUrl,
@@ -1687,6 +1675,8 @@ const Edit: React.FC = () => {
         const newElement: CodeElement = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           type: 'code',
+          x: 0,
+          y: 0,
           width: clampPercent(values.width),
           height: clampPercent(values.height),
           code: finalCode,
@@ -1899,25 +1889,35 @@ const Edit: React.FC = () => {
   };
 
   const handleMouseUp = async () => {
-    if (!presentation || !token) {
-      setDraggingMove(null);
-      return;
-    }
+    setDraggingMove(null);
+  };
 
+  window.addEventListener('mousemove', handleMouseMove);
+  window.addEventListener('mouseup', handleMouseUp);
+
+  return () => {
+    window.removeEventListener('mousemove', handleMouseMove);
+    window.removeEventListener('mouseup', handleMouseUp);
+  };
+}, [draggingMove, presentation, currentSlideIndex]);
+  
+  useEffect(() => {
+  if (draggingMove !== null) return;
+  if (!presentation || !token) return;
+
+  const saveMovedElements = async () => {
     try {
       const data = await get<StoreResponse>('/store', token);
       const presentations = data.store?.presentations || [];
 
-      const updatedPresentations = presentations.map((item) => {
-        if (String(item.id) !== String(presentationId)) {
-          return item;
-        }
-
-        return {
-          ...item,
-          slides: presentation.slides,
-        };
-      });
+      const updatedPresentations = presentations.map((item) =>
+        String(item.id) === String(presentationId)
+          ? {
+              ...item,
+              slides: presentation.slides,
+            }
+          : item
+      );
 
       await put(
         '/store',
@@ -1928,23 +1928,13 @@ const Edit: React.FC = () => {
         },
         token
       );
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to move element';
-      showError(message);
-    } finally {
-      setDraggingMove(null);
+    } catch {
+      // 不打断 UI
     }
   };
 
-  window.addEventListener('mousemove', handleMouseMove);
-  window.addEventListener('mouseup', handleMouseUp);
-
-  return () => {
-    window.removeEventListener('mousemove', handleMouseMove);
-    window.removeEventListener('mouseup', handleMouseUp);
-  };
-}, [draggingMove, presentation, currentSlideIndex, token, presentationId]);
+  void saveMovedElements();
+}, [draggingMove, presentation, token, presentationId]);
 
   if (loading) {
     return (
@@ -2149,9 +2139,9 @@ const Edit: React.FC = () => {
 
               <div className={styles.mainArea}>
                 <div className={styles.main}>
-                  <div 
-                  className={styles.slide}
+                  <div
                   ref={slideRef}
+                  className={styles.slide}
                   onClick={() => setSelectedElementId(null)}
                   >
                     {slideCount >= 2 ? (
@@ -2190,7 +2180,6 @@ const Edit: React.FC = () => {
                         onEditImage={openEditImageModal}
                         onEditVideo={openEditVideoModal}
                         onEditCode={openEditCodeModal}
-                        onMoveHandleMouseDown={handleMoveHandleMouseDown}
                         onDeleteElement={(elementId) => {
                             const target = currentSlide.elements.find((el) => el.id === elementId);
                             if (!target) return;
