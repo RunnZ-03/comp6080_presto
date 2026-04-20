@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Modal, Spin, Form, Input, Upload, InputNumber } from 'antd';
+import { Button, Modal, Spin, Form, Input, Upload, InputNumber, Select} from 'antd';
 import type { UploadFile } from 'antd/es/upload/interface';
 import {
   EditOutlined,
@@ -31,6 +31,7 @@ type TextElement = {
   text: string;
   fontSize: number;
   color: string;
+  fontFamily: string;
   layer: number;
 };
 
@@ -44,6 +45,7 @@ type RawElement = {
   text?: unknown;
   fontSize?: unknown;
   color?: unknown;
+  fontFamily?: unknown;
   src?: unknown;
   alt?: unknown;
   url?: unknown;
@@ -106,18 +108,6 @@ type CodeFormValues = {
 
 type ResizeCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
-type SlideData = {
-  elements: SlideElement[];
-};
-
-type Presentation = {
-  id: number | string;
-  name: string;
-  description?: string;
-  thumbnail?: string;
-  slides: SlideData[];
-};
-
 type StoreResponse = {
   store?: {
     presentations?: Presentation[];
@@ -132,11 +122,37 @@ type TextFormValues = {
   text: string;
   fontSize: number;
   color: string;
+  fontFamily: string;
 };
 
 type ImageFormValues = {
   url?: string;
   alt: string;
+};
+
+type BackgroundType = 'solid' | 'gradient' | 'image';
+
+type BackgroundConfig = {
+  type: BackgroundType;
+  solidColor?: string;
+  gradientFrom?: string;
+  gradientTo?: string;
+  gradientDirection?: 'to bottom' | 'to right' | 'to bottom right';
+  imageUrl?: string;
+};
+
+type SlideData = {
+  elements: SlideElement[];
+  background?: BackgroundConfig | null;
+};
+
+type Presentation = {
+  id: number | string;
+  name: string;
+  description?: string;
+  thumbnail?: string;
+  defaultBackground?: BackgroundConfig;
+  slides: SlideData[];
 };
 
 type SlideCanvasProps = {
@@ -285,8 +301,9 @@ const normaliseSlides = (slides: unknown): SlideData[] => {
                     text: String(item.text ?? ''),
                     fontSize: Number(item.fontSize ?? 1),
                     color: normaliseHexColor(String(item.color ?? '#111111')),
+                    fontFamily: String(item.fontFamily ?? 'Arial, sans-serif'),
                     layer: Number(item.layer ?? 1),
-                };
+                    };
                 }),
       };
     }
@@ -362,6 +379,7 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 height: `${element.height}%`,
                 zIndex: element.layer,
                 color: element.color,
+                fontFamily: element.fontFamily,
                 fontSize:
                   variant === 'thumb'
                     ? `${Math.max(element.fontSize * 0.22, 0.14)}em`
@@ -690,6 +708,12 @@ const Edit: React.FC = () => {
     setErrorMessage(message);
     setErrorOpen(true);
   };
+
+  const FONT_FAMILIES = [
+  'Arial, sans-serif',
+  '"Times New Roman", serif',
+  '"Courier New", monospace',
+] as const;
 
   const clampIndex = (index: number, length: number) => {
     if (length <= 0) return 0;
@@ -1259,22 +1283,24 @@ const Edit: React.FC = () => {
   const openAddTextModal = () => {
     setEditingTextId(null);
     textForm.setFieldsValue({
-      text: '',
-      fontSize: 1,
-      color: '#111111',
+        text: '',
+        fontSize: 1,
+        color: '#111111',
+        fontFamily: 'Arial, sans-serif',
     });
     setTextModalOpen(true);
-  };
+    };
 
   const openEditTextModal = (element: TextElement) => {
     setEditingTextId(element.id);
     textForm.setFieldsValue({
-      text: element.text,
-      fontSize: element.fontSize,
-      color: element.color,
+        text: element.text,
+        fontSize: element.fontSize,
+        color: element.color,
+        fontFamily: element.fontFamily,
     });
     setTextModalOpen(true);
-  };
+    };
 
   const handleSaveText = async (values: TextFormValues) => {
     if (!presentation) return;
@@ -1316,7 +1342,8 @@ const Edit: React.FC = () => {
                       ...element,
                       text: values.text,
                       fontSize: Number(values.fontSize),
-                      color: colour
+                      color: colour,
+                      fontFamily: values.fontFamily
                     }
                   : element
               ),
@@ -1337,6 +1364,7 @@ const Edit: React.FC = () => {
             height: 20,
             text: values.text,
             fontSize: Number(values.fontSize),
+            fontFamily: values.fontFamily,
             color: colour,
             layer: nextLayer,
           };
@@ -2456,25 +2484,7 @@ const Edit: React.FC = () => {
                         footer={null}
                         >
                         <Form form={imageForm} layout="vertical" onFinish={handleSaveImage}>
-                            <div className={styles.formRow}>
-                            <Form.Item
-                                label="Width (%)"
-                                name="width"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter width' }]}
-                            >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                            </Form.Item>
-
-                            <Form.Item
-                                label="Height (%)"
-                                name="height"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter height' }]}
-                            >
-                                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-                            </Form.Item>
-                            </div>
+                            
 
                             <Form.Item label="Image URL" name="url">
                             <Input placeholder="https://example.com/image.png" />
@@ -2519,25 +2529,7 @@ const Edit: React.FC = () => {
                         footer={null}
                         >
                         <Form form={videoForm} layout="vertical" onFinish={handleSaveVideo}>
-                            <div className={styles.formRow}>
-                            <Form.Item
-                                label="Width (%)"
-                                name="width"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter width' }]}
-                            >
-                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
-                            </Form.Item>
-
-                            <Form.Item
-                                label="Height (%)"
-                                name="height"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter height' }]}
-                            >
-                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
-                            </Form.Item>
-                            </div>
+                           
 
                             <Form.Item
                             label="YouTube Embed URL"
@@ -2595,25 +2587,7 @@ const Edit: React.FC = () => {
                         footer={null}
                         >
                         <Form form={codeForm} layout="vertical" onFinish={handleSaveCode}>
-                            <div className={styles.formRow}>
-                            <Form.Item
-                                label="Width (%)"
-                                name="width"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter width' }]}
-                            >
-                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
-                            </Form.Item>
-
-                            <Form.Item
-                                label="Height (%)"
-                                name="height"
-                                className={styles.formHalf}
-                                rules={[{ required: true, message: 'Enter height' }]}
-                            >
-                                <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
-                            </Form.Item>
-                            </div>
+                           
 
                             <Form.Item
                             label="Code"
@@ -2808,25 +2782,6 @@ const Edit: React.FC = () => {
           footer={null}
         >
           <Form form={textForm} layout="vertical" onFinish={handleSaveText}>
-            <div className={styles.formRow}>
-              <Form.Item
-                label="Width (%)"
-                name="width"
-                className={styles.formHalf}
-                rules={[{ required: true, message: 'Enter width' }]}
-              >
-                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-              </Form.Item>
-
-              <Form.Item
-                label="Height (%)"
-                name="height"
-                className={styles.formHalf}
-                rules={[{ required: true, message: 'Enter height' }]}
-              >
-                <InputNumber min={0} max={100} precision={0} style={{ width: '100%' }} />
-              </Form.Item>
-            </div>
 
             <Form.Item
               label="Text"
@@ -2845,6 +2800,20 @@ const Edit: React.FC = () => {
               >
                 <InputNumber min={0.1} step={0.1} precision={1} style={{ width: '100%' }} />
               </Form.Item>
+
+              <Form.Item
+                label="Font family"
+                name="fontFamily"
+                rules={[{ required: true, message: 'Please select a font family' }]}
+                >
+                <Select
+                    options={[
+                    { label: 'Arial', value: 'Arial, sans-serif' },
+                    { label: 'Times New Roman', value: '"Times New Roman", serif' },
+                    { label: 'Courier New', value: '"Courier New", monospace' },
+                    ]}
+                />
+                </Form.Item>
 
               <Form.Item
                 label="HEX Color"
