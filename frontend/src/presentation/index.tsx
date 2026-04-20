@@ -73,7 +73,7 @@ type SlideData = {
   background?: BackgroundConfig | null;
 };
 
-type Presentation = {
+type PresentationData = {
   id: number | string;
   name: string;
   description?: string;
@@ -84,7 +84,7 @@ type Presentation = {
 
 type StoreResponse = {
   store?: {
-    presentations?: Presentation[];
+    presentations?: PresentationData[];
   };
 };
 
@@ -95,7 +95,7 @@ const DEFAULT_BACKGROUND: BackgroundConfig = {
 
 const getResolvedBackground = (
   slide: SlideData,
-  presentation: Presentation
+  presentation: PresentationData
 ): BackgroundConfig => {
   if (slide.background) return slide.background;
   return presentation.defaultBackground || DEFAULT_BACKGROUND;
@@ -137,7 +137,7 @@ const Presentation: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();  
   const navigate = useNavigate();
 
-  const [presentation, setPresentation] = useState<Presentation | null>(null);
+  const [presentation, setPresentation] = useState<PresentationData | null>(null);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const token = localStorage.getItem('token');
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -191,48 +191,48 @@ const Presentation: React.FC = () => {
       : DEFAULT_BACKGROUND;
 
   const changeSlideWithTransition = (nextIndex: number) => {
-  if (nextIndex < 0 || nextIndex >= slides.length) return;
-  if (nextIndex === currentSlideIndex) return;
-  if (isTransitioning) return;
+    if (nextIndex < 0 || nextIndex >= slides.length) return;
+    if (nextIndex === currentSlideIndex) return;
+    if (isTransitioning) return;
 
-  setIsTransitioning(true);
-  setTransitionStage('fadeOut');
-
-  window.setTimeout(() => {
-    setCurrentSlideIndex(nextIndex);
-    setTransitionStage('fadeIn');
+    setIsTransitioning(true);
+    setTransitionStage('fadeOut');
 
     window.setTimeout(() => {
-      setTransitionStage('idle');
-      setIsTransitioning(false);
+      setCurrentSlideIndex(nextIndex);
+      setTransitionStage('fadeIn');
+
+      window.setTimeout(() => {
+        setTransitionStage('idle');
+        setIsTransitioning(false);
+      }, 250);
     }, 250);
-  }, 250);
-};
-
-  useEffect(() => {
-  setSearchParams(
-    (prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('slide', String(currentSlideIndex));
-      return next;
-    },
-    { replace: true }
-  );
-}, [currentSlideIndex, setSearchParams]);
-  useEffect(() => {
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowLeft') {
-      changeSlideWithTransition(currentSlideIndex - 1);
-    }
-
-    if (event.key === 'ArrowRight') {
-      changeSlideWithTransition(currentSlideIndex + 1);
-    }
   };
 
-  window.addEventListener('keydown', handleKeyDown);
-  return () => window.removeEventListener('keydown', handleKeyDown);
-}, [currentSlideIndex, slides.length, isTransitioning]);
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('slide', String(currentSlideIndex));
+        return next;
+      },
+      { replace: true }
+    );
+  }, [currentSlideIndex, setSearchParams]);
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        changeSlideWithTransition(currentSlideIndex - 1);
+      }
+
+      if (event.key === 'ArrowRight') {
+        changeSlideWithTransition(currentSlideIndex + 1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentSlideIndex, slides.length, isTransitioning]);
 
   if (!presentation || !currentSlide) {
     return null;
@@ -252,15 +252,15 @@ const Presentation: React.FC = () => {
       </button>
 
       <div
-  className={`${styles.fullscreenSlide} ${
-    transitionStage === 'fadeOut'
-      ? styles.fadeOut
-      : transitionStage === 'fadeIn'
-        ? styles.fadeIn
-        : ''
-  }`}
-  style={getBackgroundStyle(currentBackground)}
->
+        className={`${styles.fullscreenSlide} ${
+          transitionStage === 'fadeOut'
+            ? styles.fadeOut
+            : transitionStage === 'fadeIn'
+              ? styles.fadeIn
+              : ''
+        }`}
+        style={getBackgroundStyle(currentBackground)}
+      >
         {currentSlide.elements
           .slice()
           .sort((a, b) => a.layer - b.layer)

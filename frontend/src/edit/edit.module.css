@@ -966,3 +966,23 @@
     opacity: 1;
   }
 }
+
+.slidePanelButton {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slidePanelItemDropTarget {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+  transform: scale(1.01);
+}
+
+.slidePanelItem[draggable="true"] {
+  user-select: none;
+}

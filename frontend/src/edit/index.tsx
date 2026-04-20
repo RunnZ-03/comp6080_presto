@@ -3336,29 +3336,57 @@ const Edit: React.FC = () => {
             >
             <div className={styles.slidePanelList}>
                 {slides.map((slide, index) => (
-                <button
-                    key={`slide-panel-${index}`}
-                    type="button"
-                    className={`${styles.slidePanelItem} ${
-                    index === currentSlideIndex ? styles.slidePanelItemActive : ''
-                    }`}
-                    onClick={() => {
-                    setCurrentSlideIndex(index);
-                    setSlidePanelOpen(false);
-                    }}
-                >
-                    <div className={styles.slidePanelLabel}>Slide {index + 1}</div>
+                    <div
+                        key={`slide-panel-${index}`}
+                        draggable
+                        className={`${styles.slidePanelItem} ${
+                        index === currentSlideIndex ? styles.slidePanelItemActive : ''
+                        } ${
+                        dragOverSlideIndex === index ? styles.slidePanelItemDropTarget : ''
+                        }`}
+                        onDragStart={() => {
+                        setDraggingSlideIndex(index);
+                        }}
+                        onDragOver={(e) => {
+                        e.preventDefault();
+                        if (draggingSlideIndex !== index) {
+                            setDragOverSlideIndex(index);
+                        }
+                        }}
+                        onDragLeave={() => {
+                        setDragOverSlideIndex((prev) => (prev === index ? null : prev));
+                        }}
+                        onDrop={async (e) => {
+                        e.preventDefault();
+                        if (draggingSlideIndex === null) return;
+                        await handleReorderSlides(draggingSlideIndex, index);
+                        }}
+                        onDragEnd={() => {
+                        setDraggingSlideIndex(null);
+                        setDragOverSlideIndex(null);
+                        }}
+                    >
+                        <button
+                        type="button"
+                        className={styles.slidePanelButton}
+                        onClick={() => {
+                            setCurrentSlideIndex(index);
+                            setSlidePanelOpen(false);
+                        }}
+                        >
+                        <div className={styles.slidePanelLabel}>Slide {index + 1}</div>
 
-                    <div className={styles.slidePanelPreview}>
-                    <SlideCanvas
-                        slideNumber={index + 1}
-                        elements={slide.elements}
-                        variant="thumb"
-                        background={getResolvedBackground(slide, presentation)}
-                    />
+                        <div className={styles.slidePanelPreview}>
+                            <SlideCanvas
+                            slideNumber={index + 1}
+                            elements={slide.elements}
+                            variant="thumb"
+                            background={getResolvedBackground(slide, presentation)}
+                            />
+                        </div>
+                        </button>
                     </div>
-                </button>
-                ))}
+                    ))}
             </div>
             </Modal>
 
