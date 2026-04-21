@@ -811,6 +811,12 @@
 
   .toolbar {
     position: static;
+    order: 2;
+  }
+
+  .workspace {
+    order: 1;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -837,48 +843,7 @@
   }
 }
 
-.imageElement {
-  position: absolute;
-  border: 1px solid #d1d5db;
-  background: rgba(255, 255, 255, 0.82);
-  overflow: hidden;
-  box-sizing: border-box;
-  user-select: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.imageElementThumb {
-  border-width: 1px;
-}
-
-.imageElementFullscreen {
-  background: transparent;
-  border: none;
-}
-
-.imageContent {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-@media (max-width: 1280px) {
-  .editorLayout {
-    grid-template-columns: 1fr;
-  }
-
-  .toolbar {
-    position: static;
-    order: 2;
-  }
-
-  .workspace {
-    order: 1;
-  }
-}
+@media (max-width: 768px) {
   .header {
     padding: 18px 20px;
     flex-direction: column;
@@ -889,6 +854,7 @@
   .actions {
     width: 100%;
     justify-content: flex-start;
+    flex-wrap: wrap;
   }
 
   .content {
@@ -897,6 +863,49 @@
 
   .title {
     font-size: 28px;
+  }
+
+  .subTitle {
+    font-size: 14px;
+  }
+
+  .titleRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .titleActions {
+    width: 100%;
+  }
+
+  .secondaryBtn,
+  .deleteSlideBtn {
+    width: 100%;
+  }
+
+  .toolbar {
+    padding: 14px;
+  }
+
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .slideStage {
+    width: 100%;
+  }
+
+  .slide {
+    width: 100%;
+    border-radius: 14px;
+  }
+
+  .slideNumber {
+    left: 10px;
+    bottom: 8px;
+    font-size: 14px;
   }
 
   .slideDescription {
@@ -936,12 +945,148 @@
     right: 12px;
   }
 
+  .fullscreenSlideNumber {
+    left: 12px;
+    bottom: 10px;
+    font-size: 18px;
+  }
+
   .formRow {
     flex-direction: column;
     gap: 0;
   }
 
-  .fadeOut {
+  .slidePanelList {
+    max-height: 60vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: 14px 14px 10px;
+  }
+
+  .content {
+    padding: 14px 14px 24px;
+  }
+
+  .title {
+    font-size: 22px;
+    line-height: 1.1;
+  }
+
+  .subTitle {
+    font-size: 13px;
+  }
+
+  .toolbarHeader {
+    font-size: 14px;
+  }
+
+  .toolbarGroupTitle {
+    font-size: 11px;
+  }
+
+  .toolbarBtn,
+  .toolbarBtnMuted,
+  .secondaryBtn,
+  .deleteSlideBtn,
+  .backBtn,
+  .deleteBtn,
+  .logoutBtn {
+    width: 100%;
+    min-height: 40px !important;
+    padding-inline: 12px !important;
+    font-size: 13px !important;
+  }
+
+  .titleActions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .slide {
+    border-radius: 12px;
+  }
+
+  .slideContent {
+    padding: 10px;
+  }
+
+  .slideTitle {
+    font-size: clamp(18px, 6vw, 28px);
+  }
+
+  .slideDescription {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .slideNumber {
+    font-size: 12px;
+    left: 8px;
+    bottom: 6px;
+  }
+
+  .navArrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .leftArrow {
+    left: 6px;
+  }
+
+  .rightArrow {
+    right: 6px;
+  }
+
+  .thumbnailNumber {
+    font-size: 12px;
+  }
+
+  .thumbCanvasNumber {
+    font-size: 9px;
+  }
+
+  .sidebarInner {
+    padding: 10px 10px 14px;
+  }
+
+  .thumbnailCanvas {
+    border-radius: 10px;
+  }
+
+  .fullscreenArrow {
+    width: 38px;
+    height: 38px;
+  }
+
+  .fullscreenLeftArrow {
+    left: 8px;
+  }
+
+  .fullscreenRightArrow {
+    right: 8px;
+  }
+
+  .fullscreenClose {
+    width: 36px;
+    height: 36px;
+    top: 8px;
+    right: 8px;
+  }
+
+  .fullscreenSlideNumber {
+    font-size: 14px;
+    left: 8px;
+    bottom: 8px;
+  }
+}
+
+.fadeOut {
   animation: slideFadeOut 0.25s ease forwards;
 }
 
