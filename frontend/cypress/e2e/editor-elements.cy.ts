@@ -6,7 +6,7 @@ describe('Presto editor elements path', () => {
   const deckTitle = `Editor Test Deck ${Date.now()}`;
 
   beforeEach(() => {
-    cy.visit('http://localhost:3001');
+    cy.visit('/');
     cy.contains('Sign up').click();
 
     cy.get('input[placeholder="Please input your email"]').type(email);
