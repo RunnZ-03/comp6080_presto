@@ -1,4 +1,6 @@
+import backendConfig from '../../backend.config.json';
 
+const API_BASE_URL = `http://localhost:${backendConfig.BACKEND_PORT}`;
 
 type ApiErrorResponse = {
   error?: string;
@@ -37,7 +39,7 @@ export async function post<T>(
     };
   }
 
-  const res = await fetch(`http://localhost:5005${url}`, options);
+  const res = await fetch(`${API_BASE_URL}${url}`, options);
   const result: T & ApiErrorResponse = await res.json();
 
   if (!res.ok) {
@@ -69,7 +71,7 @@ export async function get<T>(
     options.headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`http://localhost:5005${url}`, options);
+  const res = await fetch(`${API_BASE_URL}${url}`, options);
   const data: T & ApiErrorResponse = await res.json();
 
   if (!res.ok) {
@@ -84,7 +86,7 @@ export const put = async <T>(
   body: unknown,
   token: string
 ): Promise<T> => {
-  const response = await fetch(`http://localhost:5005${url}`, {
+  const response = await fetch(`${API_BASE_URL}${url}`, {
     method: 'PUT',
     headers: {
       'Content-type': 'application/json',
